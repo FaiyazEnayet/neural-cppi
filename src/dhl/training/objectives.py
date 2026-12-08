@@ -1,41 +1,43 @@
 """Correctly signed pathwise downside learning objectives (R2).
 
-The Phase 2 loss family penalized terminal breaches but let bad
-interim wealth recover before maturity, and a mis-signed penalty
-term corrupted the test of anytime constraints. This module is the
-corrected replacement, written so the sign flaw cannot come back:
+The original trainer penalizes terminal breaches; bad interim wealth
+may recover before maturity, so a terminal-only objective cannot test
+anytime constraints. The flawed Phase 2 penalty sign (a private
+round-2 objective subtracted the anytime term from a minimization
+loss) is corrected here and pinned by ``tests/test_objectives.py``.
+
+The loss family is::
 
     L = -mean(V_T)
-        + λ_T mean([F - V_T]_+)
-        + λ_A mean([F - min_t V_t]_+)
-        + λ_D risk_of_drawdown
-        + λ_C executed_costs
+        + lambda_T * mean([F - V_T]_+)
+        + lambda_A * mean([F - min_t V_t]_+)
+        + lambda_D * risk_of_drawdown
+        + lambda_C * executed_costs
 
-Every λ multiplying a penalty enters with a POSITIVE sign in a
-minimization loss, and every λ is validated nonnegative at
-construction: a negative weight raises instead of silently flipping
-a penalty into a reward. The components are introduced one at a
-time (see :func:`ablation_configs`) so each contribution can be
-isolated and attributed, never all at once.
+Every lambda multiplying a penalty enters with a POSITIVE sign in a
+minimization loss. ``ObjectiveConfig`` refuses a negative weight
+outright, so the sign flaw cannot be reintroduced by configuration.
+Loss components are introduced one at a time (see
+:func:`ablation_configs`): each step adds exactly one component to
+the total, isolating causal contributions.
 
-Risk is expressed in path space:
+Risk formulations covered:
 
-- terminal shortfall: ``mean([F - V_T]_+)``;
-- anytime shortfall: ``mean([F - min_t V_t]_+)``, the worst dip
-  along each path, not just where the path ends;
-- drawdown risk: ``CVaR_alpha`` of the pathwise max shortfall or
-  the pathwise max drawdown, so the tail, not the average, is
-  what the loss sees;
-- executed costs: cumulative fees, normalized by initial wealth,
-  so the optimizer cannot buy safety it did not pay for.
-
-Ranking is lexicographic / constraint-first
-(:func:`lexicographic_rank`): a candidate that worsens breaches is
-rejected before terminal utility is compared, and the wealth-only
-ranking (:func:`wealth_only_rank`) is kept alongside as the
-comparator that shows what a wealth-only ranking would have
-chosen. The growth-risk frontier (:func:`pareto_frontier`) drops
-dominated cells.
+(a) terminal shortfall penalty, corrected sign;
+(b) anytime shortfall penalty, corrected sign;
+(c) CVaR_alpha of the pathwise max shortfall (``drawdown_mode=
+"max_shortfall"``) or of the pathwise maximum drawdown
+(``drawdown_mode="drawdown"``), with an explicit empirical
+tail-sample count;
+(d) lexicographic / constraint-first evaluation
+(:func:`lexicographic_rank`): reject breach worsening first, then
+optimize terminal utility -- a candidate is never ranked solely by
+mean wealth;
+(e) downside-protected log/utility objectives
+(``utility_mode="log_utility"``) with exact handling when wealth is
+nonpositive or close to zero: wealth at or below ``utility_eps``
+uses a tangent-line extension of log and is flagged in the returned
+components, never silently clamped or dropped.
 
 The soft-min diagnostic (:func:`softmin_path_min`) compares a
 temperature-smoothed path minimum against the exact minimum. The
@@ -46,44 +48,22 @@ the gap between the smoothed and exact values is the diagnostic.
 Breach claims must use the exact minimum; the surrogate is a
 training convenience, never a floor guarantee.
 
-The downside-protected log utility (:func:`protected_log_utility`)
-handles wealth that is nonpositive or close to zero exactly: below
-a threshold ``eps`` it continues with the tangent line to log at
-``eps`` (continuous in value and slope at the join) and flags
-exactly the paths that used the extension, so no wealth is ever
-silently clamped to a positive floor.
-
-Everything here is differentiable where the contract needs a
-gradient: the anytime term uses the exact path minimum (a kink
-only at ties), the CVaR term is a mean over the tail, and the
-protected utility is smooth across the join. Gradient tests pin
-finite differences against autograd.
+Nothing here claims a safety gain. Any safety comparison built on
+these objectives must use real historical events (see
+``dhl.benchmarks.objectives``); fixture numbers alone support no
+safety claim.
 """
 
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 import torch
 
 from dhl.experiments.cppi_learned import FLOOR, FLOOR_PENALTY, V0
+from dhl.risk.measures import cvar
 
-__all__ = [
-    "ObjectiveConfig",
-    "ablation_configs",
-    "cvar_pathwise_shortfall",
-    "lexicographic_rank",
-    "pareto_frontier",
-    "pathwise_loss",
-    "protected_log_utility",
-    "softmin_path_min",
-    "wealth_only_rank",
-]
-
-# Every component of the loss family, in the order the ablation
-# introduces them. ``neg_expected_terminal_wealth`` is always on;
-# the four penalty terms are switched on one at a time.
 COMPONENTS = (
     "neg_expected_terminal_wealth",
     "terminal_shortfall",
@@ -92,124 +72,77 @@ COMPONENTS = (
     "executed_costs",
 )
 
-# Penalty weight for the terminal and anytime shortfall terms, and
-# for the drawdown-risk term in the standard configuration: the
-# impA floor penalty (30.0), so a corrected run is directly
-# comparable to the terminal-only trainer it replaces.
-STANDARD_PENALTY = FLOOR_PENALTY
+DRAWDOWN_MODES = ("max_shortfall", "drawdown")
+UTILITY_MODES = ("mean_wealth", "log_utility")
 
 
 @dataclass(frozen=True)
 class ObjectiveConfig:
-    """Weights and shape of the R2 loss family.
+    """One correctly signed pathwise objective.
 
-    Every ``lambda_*`` multiplies a penalty term and must be
-    nonnegative: a negative weight would turn a penalty into a
-    reward, which is exactly the Phase 2 sign flaw. The check is
-    here, at construction, so no caller can reintroduce it.
+    ``active`` lists the components summed into the total, in the
+    order they are introduced; every component is still measured and
+    reported even when inactive or zero-weighted, so a zero-weight
+    run stays comparable with earlier results. ``lambda_*`` weights
+    must be nonnegative. ``cvar_alpha`` is the tail level for the
+    drawdown-risk term. ``softmin_temperature`` switches the anytime
+    term to the smoothed path minimum (None means the exact minimum).
+    ``utility_mode="log_utility"`` replaces the -mean(V_T) wealth term
+    with the downside-protected log utility; the wealth term is active
+    exactly when ``"neg_expected_terminal_wealth"`` is in ``active``.
     """
 
-    lambda_terminal: float = STANDARD_PENALTY
-    lambda_anytime: float = STANDARD_PENALTY
-    lambda_drawdown: float = STANDARD_PENALTY
-    lambda_costs: float = 1.0
     floor: float = FLOOR
+    lambda_terminal: float = FLOOR_PENALTY
+    lambda_anytime: float = 0.0
+    lambda_drawdown: float = 0.0
+    lambda_costs: float = 0.0
     cvar_alpha: float = 0.95
-    # Which risk the drawdown term measures: the pathwise max
-    # shortfall (``"max_shortfall"``) or the pathwise max drawdown
-    # as a fraction of the running peak (``"drawdown"``).
     drawdown_mode: str = "max_shortfall"
-    # Temperature for the soft-min diagnostic. ``None`` means the
-    # anytime term uses the exact path minimum; a positive value
-    # substitutes the smoothed minimum and records the exact value
-    # alongside it for the gap diagnostic.
     softmin_temperature: float | None = None
-    # Terminal utility shape: ``"linear"`` (maximize expected
-    # terminal wealth) or ``"log_utility"`` (downside-protected log
-    # utility of terminal wealth).
-    utility_mode: str = "linear"
-    # Log-utility extension threshold; see protected_log_utility.
-    log_eps: float = 1e-8
-    # Subset of COMPONENTS the loss sums. Defaults to all five;
-    # the ablation narrows it step by step.
+    utility_mode: str = "mean_wealth"
+    utility_eps: float = 1e-8
     active: tuple[str, ...] = COMPONENTS
 
     def __post_init__(self):
-        for name in (
-            "lambda_terminal",
-            "lambda_anytime",
-            "lambda_drawdown",
-            "lambda_costs",
-        ):
-            if getattr(self, name) < 0:
+        for name in ("lambda_terminal", "lambda_anytime",
+                     "lambda_drawdown", "lambda_costs"):
+            value = getattr(self, name)
+            if not float(value) >= 0.0:
                 raise ValueError(
-                    f"{name} must be nonnegative, got {getattr(self, name)}: "
-                    "a negative penalty weight turns a penalty into a "
-                    "reward, which is the Phase 2 sign flaw."
+                    f"{name} must be nonnegative (a negative penalty "
+                    f"weight would reintroduce the sign flaw), got {value}"
                 )
-        if not 0.0 < self.cvar_alpha < 1.0:
+        if not 0.0 < float(self.cvar_alpha) < 1.0:
             raise ValueError(
                 f"cvar_alpha must lie in (0, 1), got {self.cvar_alpha}"
             )
-        if self.drawdown_mode not in ("max_shortfall", "drawdown"):
+        if self.drawdown_mode not in DRAWDOWN_MODES:
             raise ValueError(
-                f"unknown drawdown_mode: {self.drawdown_mode!r}"
+                f"unknown drawdown_mode {self.drawdown_mode!r}"
             )
-        if self.utility_mode not in ("linear", "log_utility"):
+        if self.utility_mode not in UTILITY_MODES:
             raise ValueError(
-                f"unknown utility_mode: {self.utility_mode!r}"
+                f"unknown utility_mode {self.utility_mode!r}"
             )
-        if (
-            self.softmin_temperature is not None
-            and self.softmin_temperature <= 0
+        if self.softmin_temperature is not None and not (
+            float(self.softmin_temperature) > 0.0
         ):
             raise ValueError(
-                "softmin_temperature must be positive or None, got "
+                "softmin_temperature must be positive, got "
                 f"{self.softmin_temperature}"
             )
-        for component in self.active:
-            if component not in COMPONENTS:
-                raise ValueError(f"unknown loss component: {component!r}")
+        if not float(self.utility_eps) > 0.0:
+            raise ValueError(
+                f"utility_eps must be positive, got {self.utility_eps}"
+            )
+        unknown = set(self.active) - set(COMPONENTS)
+        if unknown:
+            raise ValueError(f"unknown components in active: {sorted(unknown)}")
 
 
-def cvar_pathwise_shortfall(path, *, floor=FLOOR, alpha=0.95):
-    """CVaR_alpha of the pathwise max shortfall ``[F - min_t V_t]_+``.
-
-    The shortfall of a path is its worst dip below the floor. CVaR
-    averages the worst ``(1 - alpha)`` fraction of paths, so only
-    the tail moves it: raising a non-tail shortfall leaves the value
-    unchanged, and raising a tail shortfall moves it one-for-one.
-    """
-    if not 0.0 < alpha < 1.0:
-        raise ValueError(f"alpha must lie in (0, 1), got {alpha}")
-    shortfall = torch.relu(floor - path.min(dim=1).values)
-    k = max(1, math.ceil((1.0 - alpha) * shortfall.numel()))
-    return torch.topk(shortfall, k).values.mean()
-
-
-def pathwise_drawdowns(path):
-    """Max drawdown of each path as a fraction of its running peak.
-
-    For each path, the running peak is the maximum wealth seen so
-    far; the drawdown at a step is (peak - wealth) / peak, and the
-    per-path value is its maximum. The fraction is scale-free, so
-    it is comparable across paths with different wealth levels.
-    """
-    peak = torch.cummax(path, dim=1).values
-    dd = (peak - path) / peak.clamp_min(1e-12)
-    return dd.max(dim=1).values
-
-
-def cvar(values, *, alpha=0.95):
-    """CVaR_alpha (upper tail mean) of a 1-D tensor of values."""
-    if not 0.0 < alpha < 1.0:
-        raise ValueError(f"alpha must lie in (0, 1), got {alpha}")
-    k = max(1, math.ceil((1.0 - alpha) * values.numel()))
-    return torch.topk(values, k).values.mean()
-
-
-def softmin_path_min(path, temperature):
-    """Temperature-smoothed path minimum, a diagnostic, not a floor.
+def softmin_path_min(path: torch.Tensor, temperature: float) -> torch.Tensor:
+    """Temperature-smoothed path minimum, shape ``(batch,)``.
 
     ``-T * logsumexp(-path / T)``. As ``temperature -> 0`` this
     recovers the exact minimum; at any positive temperature it sits
@@ -219,244 +152,302 @@ def softmin_path_min(path, temperature):
     surrogate: a positive smoothed shortfall does not prove a breach,
     and the gap to the exact minimum is the diagnostic.
     """
-    if temperature <= 0:
+    if not float(temperature) > 0.0:
         raise ValueError(
             f"temperature must be positive, got {temperature}"
         )
-    return -temperature * torch.logsumexp(-path / temperature, dim=1)
+    return -float(temperature) * torch.logsumexp(
+        -path / float(temperature), dim=1
+    )
 
 
-def protected_log_utility(wealth, *, eps=1e-8):
+def pathwise_shortfalls(path: torch.Tensor, floor: float = FLOOR) -> torch.Tensor:
+    """Per-path max shortfall ``relu(floor - min_t V_t)``, shape ``(batch,)``."""
+    return torch.relu(floor - path.min(dim=1).values)
+
+
+def pathwise_drawdowns(path: torch.Tensor) -> torch.Tensor:
+    """Per-path maximum peak-to-trough drawdown as a fraction, ``(batch,)``.
+
+    Drawdown at each step is ``(running_peak - V_t) / running_peak``;
+    the per-path value is its maximum. The fraction is scale-free, so
+    it is comparable across paths with different wealth levels.
+    """
+    peak = torch.cummax(path, dim=1).values
+    dd = (peak - path) / peak.clamp_min(1e-12)
+    return dd.max(dim=1).values
+
+
+def cvar_pathwise_shortfall(path: torch.Tensor, floor: float = FLOOR,
+                            alpha: float = 0.95) -> torch.Tensor:
+    """CVaR_alpha of the per-path max shortfall.
+
+    Only the worst ``(1 - alpha)`` fraction of paths contributes, so
+    the tail-sample count is ``ceil((1 - alpha) * batch)``; with few
+    paths the estimate is noisy and must be reported with its count.
+    """
+    return cvar(pathwise_shortfalls(path, floor), alpha=alpha)
+
+
+def protected_log_utility(
+    wealth: torch.Tensor, eps: float = 1e-8
+) -> tuple[torch.Tensor, torch.Tensor]:
     """Downside-protected log utility with exact nonpositive handling.
 
-    Returns ``(utility, below_eps)`` where ``below_eps`` flags
-    exactly the entries that used the extension. Above ``eps`` the
-    utility is ``log(wealth)``. At or below ``eps`` it continues
-    with the tangent line to log at ``eps``::
-
-        log(eps) + (wealth - eps) / eps
-
-    which meets log exactly at the join in both value and slope, so
-    the function is smooth and finite for every real wealth,
-    including zero and negative values. Nothing is silently clamped
-    to a positive floor: the flag says which paths were extended.
+    Returns ``(utility, below_eps_mask)``. Where ``wealth > eps`` the
+    utility is ``log(wealth)``. Where ``wealth <= eps`` the utility
+    continues along the tangent line ``log(eps) + (wealth - eps)/eps``:
+    continuous and differentiable at ``eps``, finite everywhere, and
+    the mask records exactly which paths used the extension. Wealth
+    at or below zero is therefore never silently clamped, dropped, or
+    turned into NaN/-inf; it is priced by the extension and flagged.
     """
-    if eps <= 0:
+    if not float(eps) > 0.0:
         raise ValueError(f"eps must be positive, got {eps}")
     below = wealth <= eps
-    linear = math.log(eps) + (wealth - eps) / eps
-    utility = torch.where(below, linear, torch.log(wealth.clamp_min(eps)))
+    safe = torch.where(below, torch.full_like(wealth, eps), wealth)
+    utility = torch.where(
+        below,
+        math.log(eps) + (wealth - eps) / eps,
+        torch.log(safe),
+    )
     return utility, below
 
 
+def _check_finite(*tensors: torch.Tensor, what: str) -> None:
+    for t in tensors:
+        if t is not None and not bool(torch.isfinite(t).all()):
+            raise ValueError(f"non-finite values in {what}; refusing to score")
+
+
 def pathwise_loss(
-    v_terminal,
-    path=None,
+    v_terminal: torch.Tensor,
+    path: torch.Tensor | None = None,
     *,
-    config=None,
-    weight_path=None,
-    cum_fees=None,
-    crash_weights=None,
-    v0=V0,
-):
-    """The R2 loss family on one batch of paths.
+    config: ObjectiveConfig | None = None,
+    weight_path: torch.Tensor | None = None,
+    cum_fees: torch.Tensor | None = None,
+    crash_weights: torch.Tensor | None = None,
+    v0: float = V0,
+) -> tuple[torch.Tensor, dict[str, torch.Tensor]]:
+    """Return ``(total, components)`` for the R2 loss family.
 
-    ``v_terminal`` is the (B,) terminal wealth; ``path`` is the
-    (B, T+1) wealth path including the initial point, when the
-    anytime and drawdown terms are needed. ``weight_path`` is an
-    optional per-path, per-step weight on the anytime shortfall
-    (default uniform); ``cum_fees`` is the (B,) cumulative executed
-    fees; ``crash_weights`` is an optional per-path multiplier on
-    the shortfall terms (the impA crash weighting).
+    ``v_terminal`` is per-path terminal wealth, shape ``(batch,)``;
+    ``path`` is the full wealth path, shape ``(batch, T)`` (required
+    for the anytime and drawdown terms; without a path those terms
+    measure 0.0). ``cum_fees`` is per-path cumulative executed fees
+    from the rollout ledger, shape ``(batch,)``; the executed-costs
+    component is ``mean(cum_fees) / v0``, a fraction of initial
+    capital, and measures 0.0 when no fees are supplied.
+    ``crash_weights`` are per-path breach-penalty multipliers (ones
+    when omitted). ``weight_path`` is accepted for call-site symmetry
+    with ``multihorizon_loss`` and is otherwise unused: turnover is
+    not a term of this family; executed costs come from the ledger.
 
-    Returns ``(total, components)`` where ``components`` maps every
-    component name to its (weighted) value, so each term can be read
-    off separately: the total is the sum of the active weighted
-    components, never a black box.
+    Every component is measured and reported, even when inactive or
+    zero-weighted. The total sums only the ``config.active``
+    components, each with its (nonnegative) weight. In
+    ``utility_mode="log_utility"`` the wealth term is the protected
+    log utility instead of ``-mean(V_T)``.
     """
     cfg = config if config is not None else ObjectiveConfig()
-    floor = cfg.floor
-    active = set(cfg.active)
+    _check_finite(v_terminal, what="v_terminal")
+    if path is not None:
+        _check_finite(path, what="path")
+    if cum_fees is not None:
+        _check_finite(cum_fees, what="cum_fees")
 
-    components = {}
-    total = torch.zeros((), dtype=v_terminal.dtype)
+    if crash_weights is None:
+        crash_weights = torch.ones_like(v_terminal)
 
-    if "neg_expected_terminal_wealth" in active:
-        if cfg.utility_mode == "log_utility":
-            utility, below = protected_log_utility(
-                v_terminal, eps=cfg.log_eps
+    neg_wealth = -v_terminal.mean()
+    terminal_shortfall = (
+        crash_weights * torch.relu(cfg.floor - v_terminal)
+    ).mean()
+
+    if path is not None:
+        path_min_exact = path.min(dim=1).values
+        anytime_exact = (
+            crash_weights * torch.relu(cfg.floor - path_min_exact)
+        ).mean()
+        if cfg.softmin_temperature is not None:
+            path_min_soft = softmin_path_min(
+                path, cfg.softmin_temperature
             )
-            term = -utility.mean()
-            components["neg_expected_terminal_wealth"] = term
-            components["log_utility_below_eps"] = below.sum().to(
-                v_terminal.dtype
-            )
-        else:
-            term = -v_terminal.mean()
-            components["neg_expected_terminal_wealth"] = term
-        total = total + term
-
-    if "terminal_shortfall" in active:
-        sf = torch.relu(floor - v_terminal)
-        if crash_weights is not None:
-            sf = crash_weights * sf
-        term = cfg.lambda_terminal * sf.mean()
-        components["terminal_shortfall"] = term
-        total = total + term
-
-    if path is not None and "anytime_shortfall" in active:
-        if cfg.softmin_temperature is None:
-            path_min = path.min(dim=1).values
-            components["anytime_shortfall_exact"] = torch.relu(
-                floor - path_min
+            anytime_shortfall = (
+                crash_weights * torch.relu(cfg.floor - path_min_soft)
             ).mean()
         else:
-            path_min = softmin_path_min(path, cfg.softmin_temperature)
-            components["anytime_shortfall_exact"] = torch.relu(
-                floor - path.min(dim=1).values
-            ).mean()
-        sf = torch.relu(floor - path_min)
-        if weight_path is not None:
-            sf = (weight_path * sf.unsqueeze(1)).mean(dim=1)
-        if crash_weights is not None:
-            sf = crash_weights * sf
-        term = cfg.lambda_anytime * sf.mean()
-        components["anytime_shortfall"] = term
-        total = total + term
-
-    if path is not None and "drawdown_risk" in active:
-        if cfg.drawdown_mode == "drawdown":
-            risk_values = pathwise_drawdowns(path)
+            anytime_shortfall = anytime_exact
+        if cfg.drawdown_mode == "max_shortfall":
+            drawdown_risk = cvar(
+                pathwise_shortfalls(path, cfg.floor),
+                alpha=cfg.cvar_alpha,
+            )
         else:
-            risk_values = torch.relu(floor - path.min(dim=1).values)
-        term = cfg.lambda_drawdown * cvar(
-            risk_values, alpha=cfg.cvar_alpha
-        )
-        components["drawdown_risk"] = term
-        total = total + term
+            drawdown_risk = cvar(
+                pathwise_drawdowns(path), alpha=cfg.cvar_alpha
+            )
+    else:
+        anytime_exact = torch.zeros_like(neg_wealth)
+        anytime_shortfall = torch.zeros_like(neg_wealth)
+        drawdown_risk = torch.zeros_like(neg_wealth)
 
-    if "executed_costs" in active:
-        if cum_fees is None:
-            costs = torch.zeros((), dtype=v_terminal.dtype)
-        else:
-            costs = cum_fees.mean() / v0
-        term = cfg.lambda_costs * costs
-        components["executed_costs"] = term
-        total = total + term
+    if cum_fees is not None:
+        executed_costs = cum_fees.mean() / float(v0)
+    else:
+        executed_costs = torch.zeros_like(neg_wealth)
 
+    log_utility, below_eps = protected_log_utility(
+        v_terminal, eps=cfg.utility_eps
+    )
+    neg_log_utility = -log_utility.mean()
+
+    components: dict[str, torch.Tensor] = {
+        "neg_expected_terminal_wealth": neg_wealth,
+        "terminal_shortfall": terminal_shortfall,
+        "anytime_shortfall": anytime_shortfall,
+        "anytime_shortfall_exact": anytime_exact,
+        "drawdown_risk": drawdown_risk,
+        "executed_costs": executed_costs,
+        "neg_expected_log_utility": neg_log_utility,
+        "log_utility_below_eps": torch.tensor(
+            float(below_eps.sum()), dtype=torch.float64
+        ),
+    }
+
+    wealth_term = (
+        neg_log_utility if cfg.utility_mode == "log_utility"
+        else neg_wealth
+    )
+    weights = {
+        "neg_expected_terminal_wealth": 1.0,
+        "terminal_shortfall": cfg.lambda_terminal,
+        "anytime_shortfall": cfg.lambda_anytime,
+        "drawdown_risk": cfg.lambda_drawdown,
+        "executed_costs": cfg.lambda_costs,
+    }
+    total = torch.zeros_like(neg_wealth)
+    for name in cfg.active:
+        term = wealth_term if name == "neg_expected_terminal_wealth" \
+            else components[name]
+        total = total + weights[name] * term
     return total, components
 
 
-def ablation_configs(floor=FLOOR, penalty=STANDARD_PENALTY):
-    """The loss family introduced one component at a time.
+def ablation_configs(
+    floor: float = FLOOR, floor_penalty: float = FLOOR_PENALTY,
+) -> list[tuple[str, ObjectiveConfig]]:
+    """One-at-a-time component introduction, in order.
 
-    Four steps, in order: terminal shortfall only (the impA
-    baseline, zero anytime/drawdown/cost weight); the anytime term
-    added; the drawdown-risk term added; the full family with
-    executed costs. Each step adds exactly one weighted component
-    to the total, so the contribution of each term is attributable.
+    Each step adds exactly one component to the total, so the change
+    in the loss isolates that component causal contribution:
+
+    1. ``terminal_only``: -mean(V_T) + lambda_T * terminal shortfall
+       (the impA objective, corrected sign);
+    2. ``+anytime``: adds the anytime shortfall term;
+    3. ``+drawdown``: adds the CVaR drawdown-risk term;
+    4. ``full``: adds executed costs, so all five components are active.
     """
-    zero = ObjectiveConfig(
-        lambda_terminal=penalty,
-        lambda_anytime=0.0,
-        lambda_drawdown=0.0,
-        lambda_costs=0.0,
-        floor=floor,
-    )
-    anytime = ObjectiveConfig(
-        lambda_terminal=penalty,
-        lambda_anytime=penalty,
-        lambda_drawdown=0.0,
-        lambda_costs=0.0,
-        floor=floor,
-    )
-    drawdown = ObjectiveConfig(
-        lambda_terminal=penalty,
-        lambda_anytime=penalty,
-        lambda_drawdown=penalty,
-        lambda_costs=0.0,
-        floor=floor,
-    )
-    full = ObjectiveConfig(
-        lambda_terminal=penalty,
-        lambda_anytime=penalty,
-        lambda_drawdown=penalty,
-        lambda_costs=1.0,
-        floor=floor,
-    )
     return [
-        ("terminal_only", zero),
-        ("+anytime", anytime),
-        ("+drawdown", drawdown),
-        ("full", full),
+        ("terminal_only", ObjectiveConfig(
+            floor=floor, lambda_terminal=floor_penalty,
+            active=("neg_expected_terminal_wealth", "terminal_shortfall"),
+        )),
+        ("+anytime", ObjectiveConfig(
+            floor=floor, lambda_terminal=floor_penalty,
+            lambda_anytime=floor_penalty,
+            active=("neg_expected_terminal_wealth", "terminal_shortfall",
+                    "anytime_shortfall"),
+        )),
+        ("+drawdown", ObjectiveConfig(
+            floor=floor, lambda_terminal=floor_penalty,
+            lambda_anytime=floor_penalty, lambda_drawdown=floor_penalty,
+            active=("neg_expected_terminal_wealth", "terminal_shortfall",
+                    "anytime_shortfall", "drawdown_risk"),
+        )),
+        ("full", ObjectiveConfig(
+            floor=floor, lambda_terminal=floor_penalty,
+            lambda_anytime=floor_penalty, lambda_drawdown=floor_penalty,
+            lambda_costs=1.0,
+        )),
     ]
 
 
-def lexicographic_rank(candidates, *, breach_tol=1e-12):
-    """Constraint-first ranking of candidate result dicts.
+def lexicographic_rank(candidates, *, breach_tol: float = 0.0):
+    """Constraint-first ranking of candidate outcomes.
 
-    Each candidate carries ``mean_terminal``,
-    ``p_breach_anytime`` and ``mean_anytime_shortfall``. The order
-    is lexicographic: first by anytime breach probability (within
-    ``breach_tol``), then by mean anytime shortfall (within
-    ``breach_tol``), then by mean terminal wealth descending. A
-    candidate that is richer but breachier never outranks a safer
-    one; wealth decides only among equally safe candidates.
-
-    Returns the indices of ``candidates`` in best-first order.
+    ``candidates`` is a sequence of dicts with ``mean_terminal``,
+    ``p_breach_anytime`` and ``mean_anytime_shortfall``. Returns the
+    candidate indices ordered by: (1) anytime breach probability,
+    ascending; (2) mean anytime shortfall, ascending; (3) mean
+    terminal wealth, descending. A candidate with higher mean wealth
+    but a worse breach profile never outranks a safer candidate:
+    ranking is not by mean wealth alone. With ``breach_tol > 0`` the
+    breach and shortfall values are quantized to that grid before
+    comparing, so near-ties on safety are decided by wealth; the
+    default ``0.0`` is strict lexicographic order.
     """
-    def key(item):
-        idx, cand = item
+    if not float(breach_tol) >= 0.0:
+        raise ValueError(f"breach_tol must be nonnegative, got {breach_tol}")
+
+    def bucket(value):
+        if breach_tol == 0.0:
+            return float(value)
+        return math.floor(float(value) / breach_tol)
+
+    def key(i):
+        c = candidates[i]
         return (
-            round(cand["p_breach_anytime"] / breach_tol)
-            if breach_tol > 0 else cand["p_breach_anytime"],
-            round(cand["mean_anytime_shortfall"] / breach_tol)
-            if breach_tol > 0 else cand["mean_anytime_shortfall"],
-            -cand["mean_terminal"],
-            idx,
+            bucket(c["p_breach_anytime"]),
+            bucket(c["mean_anytime_shortfall"]),
+            -float(c["mean_terminal"]),
         )
-    order = sorted(enumerate(candidates), key=key)
-    return [idx for idx, _ in order]
+
+    return sorted(range(len(candidates)), key=key)
 
 
 def wealth_only_rank(candidates):
-    """Ranking by mean terminal wealth alone, the comparator.
+    """Naive comparator: rank by mean terminal wealth alone.
 
-    Kept so the lexicographic ranking can be shown to differ from
-    a wealth-only ranking whenever safety and wealth disagree. A
-    loss family that ranks candidates solely by mean wealth has not
-    expressed risk at all.
+    Provided so tests can show the corrected ranking differs from the
+    wealth-only order on adversarial candidates.
     """
-    order = sorted(
+    return sorted(
         range(len(candidates)),
-        key=lambda i: (-candidates[i]["mean_terminal"], i),
+        key=lambda i: -float(candidates[i]["mean_terminal"]),
     )
-    return order
 
 
 def pareto_frontier(cells):
-    """Growth-risk frontier: cells not dominated on both axes.
+    """Growth-risk efficient frontier over candidate cells.
 
-    Each cell carries ``mean_terminal`` (higher is better) and
-    ``mean_anytime_shortfall`` (lower is better). A cell is kept
-    when no other cell is at least as good on both axes and
-    strictly better on one. Dominated cells are dropped, so the
-    frontier is the set of genuine trade-offs.
+    Each cell is a dict with ``mean_terminal`` (higher is better) and
+    ``mean_anytime_shortfall`` (lower is better). Returns the
+    non-dominated cells in input order: a cell is dropped when another
+    cell has at least as much terminal wealth and no more shortfall,
+    with at least one strict. A large training penalty that collapses
+    a policy to all-cash appears here as a low-wealth, low-shortfall
+    point; the frontier reports it, it does not hide it.
     """
-    frontier = []
-    for cell in cells:
-        dominated = any(
-            other is not cell
-            and other["mean_terminal"] >= cell["mean_terminal"]
-            and other["mean_anytime_shortfall"]
-            <= cell["mean_anytime_shortfall"]
-            and (
-                other["mean_terminal"] > cell["mean_terminal"]
-                or other["mean_anytime_shortfall"]
-                < cell["mean_anytime_shortfall"]
-            )
-            for other in cells
-        )
+    keep = []
+    for i, cell in enumerate(cells):
+        dominated = False
+        for j, other in enumerate(cells):
+            if i == j:
+                continue
+            if (
+                other["mean_terminal"] >= cell["mean_terminal"]
+                and other["mean_anytime_shortfall"]
+                <= cell["mean_anytime_shortfall"]
+                and (
+                    other["mean_terminal"] > cell["mean_terminal"]
+                    or other["mean_anytime_shortfall"]
+                    < cell["mean_anytime_shortfall"]
+                )
+            ):
+                dominated = True
+                break
         if not dominated:
-            frontier.append(cell)
-    return frontier
+            keep.append(cell)
+    return keep

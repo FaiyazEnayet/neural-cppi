@@ -1,6 +1,6 @@
 """R2 benchmark runner: impA with the corrected sign, full factorial.
 
-The contract experiment, repeated on real SPY paths: the impA
+The contract's experiment, repeated on real SPY paths: the impA
 architecture retrained with the corrected-sign objective from
 ``dhl.training.objectives`` under an identical sampler and seed, with
 classic controls and the corrected warm-start protocol.
@@ -151,7 +151,7 @@ def _split_warm(S_np):
 
 def _train_cell_policy(policy, sampler, horizon, config, *, n_epochs,
                        batch_size, seed):
-    """Train one cell policy under its objective config.
+    """Train one cell's policy under its objective config.
 
     Identical sampler and seed across cells: ``sampler(batch, seed +
     epoch)`` draws the same paths for every cell, so training data
@@ -271,11 +271,11 @@ def run_objectives_benchmark(
             results.append(out)
             if log_every:
                 print(
-                    f"cell {spec[penalty]}/{spec[features]}/"
-                    f"{spec[regime]} seed {seed}: "
-                    f"E[V_T]={out[mean_terminal]:.2f} "
-                    f"P(any)={out[p_breach_anytime]:.3f} "
-                    f"shortfall={out[mean_anytime_shortfall]:.4f} "
+                    f"cell {spec['penalty']}/{spec['features']}/"
+                    f"{spec['regime']} seed {seed}: "
+                    f"E[V_T]={out['mean_terminal']:.2f} "
+                    f"P(any)={out['p_breach_anytime']:.3f} "
+                    f"shortfall={out['mean_anytime_shortfall']:.4f} "
                     f"({seconds:.1f}s)",
                     flush=True,
                 )
@@ -330,11 +330,11 @@ def run_objectives_benchmark(
         statement = (
             f"best corrected cell {best_key} improves mean anytime "
             f"shortfall by {improvement:.4f} (from "
-            f"{baseline[mean_anytime_shortfall]:.4f} to "
-            f"{best[mean_anytime_shortfall]:.4f}) at a terminal "
+            f"{baseline['mean_anytime_shortfall']:.4f} to "
+            f"{best['mean_anytime_shortfall']:.4f}) at a terminal "
             f"sacrifice of {sacrifice:.4f}; breach rate "
-            f"{baseline[p_breach_anytime]:.3f} -> "
-            f"{best[p_breach_anytime]:.3f} on held-out real SPY "
+            f"{baseline['p_breach_anytime']:.3f} -> "
+            f"{best['p_breach_anytime']:.3f} on held-out real SPY "
             f"bootstrap paths"
         )
         verdict_kind = "improves"
@@ -342,11 +342,11 @@ def run_objectives_benchmark(
         statement = (
             "null: the best corrected cell improves mean anytime "
             f"shortfall by only {improvement:.4f} (from "
-            f"{baseline[mean_anytime_shortfall]:.4f} to "
-            f"{best[mean_anytime_shortfall]:.4f}), below the "
+            f"{baseline['mean_anytime_shortfall']:.4f} to "
+            f"{best['mean_anytime_shortfall']:.4f}), below the "
             f"materiality floor of {materiality:.4f}; breach rate "
-            f"{baseline[p_breach_anytime]:.3f} -> "
-            f"{best[p_breach_anytime]:.3f} on held-out real SPY "
+            f"{baseline['p_breach_anytime']:.3f} -> "
+            f"{best['p_breach_anytime']:.3f} on held-out real SPY "
             f"bootstrap paths"
         )
         verdict_kind = "null"
@@ -417,9 +417,9 @@ def main():
             returns=returns, horizon=args.horizon,
             n_epochs=args.epochs, n_test=args.n_test, log_every=1,
         )
-    print(f"\nverdict: {result[verdict][statement]}", flush=True)
-    print(f"compute: {result[compute][total_seconds]:.1f}s total, "
-          f"{result[compute][train_seconds]:.1f}s training",
+    print(f"\nverdict: {result['verdict']['statement']}", flush=True)
+    print(f"compute: {result['compute']['total_seconds']:.1f}s total, "
+          f"{result['compute']['train_seconds']:.1f}s training",
           flush=True)
     os.makedirs(os.path.dirname(args.out), exist_ok=True)
     with open(args.out, "w") as f:

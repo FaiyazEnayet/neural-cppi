@@ -341,7 +341,7 @@ def ablation_configs(
     """One-at-a-time component introduction, in order.
 
     Each step adds exactly one component to the total, so the change
-    in the loss isolates that component causal contribution:
+    in the loss isolates that component's causal contribution:
 
     1. ``terminal_only``: -mean(V_T) + lambda_T * terminal shortfall
        (the impA objective, corrected sign);

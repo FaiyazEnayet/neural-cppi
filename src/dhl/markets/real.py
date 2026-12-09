@@ -125,6 +125,23 @@ def fetch_ticker_daily_yahoo(ticker, data_dir=DATA_DIR, period1=None):
     return paths
 
 
+def committed_ticker_files(ticker, data_dir=DATA_DIR):
+    """Sorted committed CSV part files backing one ticker.
+
+    The returned paths are the files a genuine series is traceable
+    to. Raises FileNotFoundError when a ticker has no committed
+    file: a missing genuine series is never silently replaced by a
+    simulated one.
+    """
+    files = sorted(
+        glob.glob(os.path.join(data_dir, f"{ticker.lower()}_daily_*.csv"))
+    )
+    if not files:
+        raise FileNotFoundError(f"no {ticker.lower()}_daily_*.csv "
+                                f"parts in {data_dir}")
+    return files
+
+
 def load_ticker_daily(ticker, data_dir=DATA_DIR):
     """Load the committed daily CSV parts for one ticker.
 

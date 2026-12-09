@@ -175,6 +175,31 @@ def _load_parts(files):
     return out
 
 
+def load_async_ticker_returns(tickers, data_dir=DATA_DIR):
+    """Per-ticker log returns on each ticker's own committed history.
+
+    Unlike :func:`load_aligned_returns` there is no inner join: each
+    ticker keeps every date its committed files hold, so tickers with
+    longer histories (SPY back to 2007, including the 2008 crisis)
+    keep their early regimes while tickers that start in 2015 keep
+    only theirs. No pre-inception price is ever invented: a ticker
+    contributes exactly the dates its files hold.
+
+    Returns a dict ``ticker -> {"dates": [...], "returns": np.array}``
+    where ``dates[i]`` is the end date of ``returns[i]`` (the same
+    convention as :func:`load_aligned_returns`).
+    """
+    out = {}
+    for t in tickers:
+        d = load_ticker_daily(t, data_dir=data_dir)
+        dates = d["dates"]
+        out[t] = {
+            "dates": dates[1:],
+            "returns": log_returns(d["adjclose"]),
+        }
+    return out
+
+
 def load_aligned_returns(tickers, data_dir=DATA_DIR):
     """Load daily log returns for several tickers on their common dates.
 

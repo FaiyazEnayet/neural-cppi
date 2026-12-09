@@ -100,6 +100,89 @@ def block_bootstrap_paths_multi(rets, tickers, n_paths, path_len,
     return P
 
 
+def block_bootstrap_paths_async(async_returns, tickers, n_paths, path_len,
+                                block_len=BLOCK_LEN, S0=V0, seed=None,
+                                regimes=None):
+    """Joint paths with each asset bootstrapped from its own history.
+
+    The aligned sampler above forces every asset onto the common
+    post-2015 calendar. Here each asset draws its blocks
+    independently from its own committed returns (see
+    ``load_async_ticker_returns``), so a path can mix a 2008 SPY
+    block with a 2020 TLT block: multiple asynchronous real-market
+    regimes, not only post-2015 aligned snapshots. No pre-inception
+    price is invented: an asset's blocks come only from dates its
+    own files hold.
+
+    ``async_returns`` maps ticker -> ``{"dates": [...], "returns": ...}``
+    with ``dates[i]`` the end date of ``returns[i]``. ``regimes``, when
+    given, maps ticker -> ``(start_date, end_date)`` restricting the
+    block starts for that ticker to returns ending inside the window;
+    a window with no return in it raises instead of sampling outside
+    the ticker's history.
+
+    Returns ``(P, provenance)`` with ``P`` of shape ``(n_paths,
+    path_len + 1, n_assets)`` starting at ``S0`` and ``provenance``
+    recording, per asset, the underlying series' date range, the
+    number of returns available, and the sorted source dates of the
+    blocks actually drawn (so a reader can check every block came
+    from a date the files hold).
+    """
+    rng = np.random.default_rng(seed)
+    n_blocks = int(np.ceil(path_len / block_len))
+    offsets = np.arange(block_len)[None, None, :]
+    P = np.empty((n_paths, path_len + 1, len(tickers)))
+    P[:, 0, :] = S0
+    provenance = {}
+    for j, t in enumerate(tickers):
+        entry = async_returns[t]
+        dates = list(entry["dates"])
+        r = np.asarray(entry["returns"], dtype=float)
+        if len(r) < block_len:
+            raise ValueError(
+                f"need at least block_len={block_len} returns for "
+                f"{t}, got {len(r)}")
+        if regimes is not None and t in regimes:
+            start, end = regimes[t]
+            allowed = np.array(
+                [start <= d <= end for d in dates], dtype=bool)
+            if not allowed.any():
+                raise ValueError(
+                    f"regime {start}..{end} holds no {t} returns: "
+                    f"the ticker's committed history starts "
+                    f"{dates[0]}")
+            # A block start is usable only when the whole block
+            # ends inside the window: no wrapping across the
+            # window's edge, so a regime-restricted block never
+            # borrows a return from outside its regime.
+            last_allowed = int(np.flatnonzero(allowed)[-1])
+            usable = np.array([
+                bool(allowed[i]) and i + block_len - 1 <= last_allowed
+                for i in range(len(r))
+            ])
+            starts = np.flatnonzero(usable)
+        else:
+            # No wrapping here either: a block is a real consecutive
+            # run from the series, so its provenance is exact.
+            starts = np.arange(len(r) - block_len + 1)
+        if len(starts) == 0:
+            raise ValueError(
+                f"no usable block starts for {t} with "
+                f"block_len={block_len}")
+        draw = rng.choice(starts, size=(n_paths, n_blocks))
+        idx = draw[:, :, None] + offsets
+        sampled = r[idx].reshape(n_paths, n_blocks * block_len)[:, :path_len]
+        P[:, 1:, j] = S0 * np.exp(np.cumsum(sampled, axis=1))
+        src_dates = sorted({dates[int(s)] for s in np.unique(draw)})
+        provenance[t] = {
+            "series_start": dates[0],
+            "series_end": dates[-1],
+            "n_returns": len(r),
+            "block_source_dates": src_dates,
+        }
+    return P, provenance
+
+
 def _trail_features(P, window=21):
     """Trailing mean log return per asset, shape (n_paths, steps, n_assets).
 
@@ -687,6 +770,75 @@ def experiment_cross_decade_multi(dates, rets, horizon=30,
     return out
 
 
+def experiment_budget_allocation_ablations(dates, rets, horizon=30,
+                                           n_epochs=N_EPOCHS,
+                                           batch_size=BATCH_SIZE,
+                                           n_test=N_TEST, seed=SEED):
+    """R7 part 2: budget-only, allocation-only, jointly learned.
+
+    The three ablations of the research question, trained on
+    asynchronous multi-regime bootstraps (each asset draws blocks
+    from its own committed history, so SPY contributes pre-2015
+    regimes including the 2008 crisis while TLT/GLD contribute
+    their 2015+ histories) and evaluated on held-out aligned
+    bootstrap paths. The deterministic allocators, the classic
+    fixed-mix comparator and buy-and-hold run on the same held-out
+    paths, floor and costs. Prints one row per controller and
+    returns the ablation report.
+    """
+    from dhl.markets.real import load_async_ticker_returns
+    from dhl.policies.multi_asset_budget import (
+        multi_asset_ablation_report,
+        price_provenance,
+    )
+
+    async_returns = load_async_ticker_returns(TICKERS)
+    print(
+        f"\nasync regimes: SPY {async_returns['SPY']['dates'][0]}.."
+        f"{async_returns['SPY']['dates'][-1]}, TLT "
+        f"{async_returns['TLT']['dates'][0]}.."
+        f"{async_returns['TLT']['dates'][-1]}, GLD "
+        f"{async_returns['GLD']['dates'][0]}.."
+        f"{async_returns['GLD']['dates'][-1]}",
+        flush=True)
+
+    def train_sampler(n, s):
+        P, _ = block_bootstrap_paths_async(
+            async_returns, TICKERS, n, horizon, BLOCK_LEN, S0=V0,
+            seed=s)
+        return P
+
+    P_test = block_bootstrap_paths_multi(
+        rets, TICKERS, n_test, horizon, BLOCK_LEN, S0=V0, seed=seed + 999)
+    provenance = price_provenance(
+        TICKERS, dates, "genuine",
+        "block bootstrap of committed daily bars (AdjClose)")
+    scenarios = [(seed + 999, P_test, provenance)]
+    print(f"\n=== budget/allocation ablations, horizon {horizon}d ===",
+          flush=True)
+    report = multi_asset_ablation_report(
+        train_sampler, scenarios, n_epochs=n_epochs,
+        batch_size=batch_size, seed=seed, log_every=0)
+    for row in report["controllers"]:
+        print(
+            f"{row['controller']:22s}  E[V_T]={row['mean_terminal_wealth']:7.2f}  "
+            f"shortfall={row['mean_shortfall']:.3f}  "
+            f"P(breach)={row['breach_count_terminal'] / row['n_paths']:.3f}  "
+            f"P(any)={row['breach_count_anytime'] / row['n_paths']:.3f}",
+            flush=True,
+        )
+    rq = report["research_question"]
+    print(
+        f"research question: jointly learned "
+        f"{rq['jointly_learned_mean_terminal_wealth']:.2f} vs best "
+        f"deterministic ({rq['best_deterministic']}) "
+        f"{rq['best_deterministic_mean_terminal_wealth']:.2f}; gap "
+        f"{rq['joint_minus_best_deterministic']:+.2f}",
+        flush=True,
+    )
+    return report
+
+
 def run_all(n_epochs=N_EPOCHS, batch_size=BATCH_SIZE, n_test=N_TEST,
             seed=SEED):
     dates, rets = load_aligned_returns(TICKERS)
@@ -704,6 +856,10 @@ def run_all(n_epochs=N_EPOCHS, batch_size=BATCH_SIZE, n_test=N_TEST,
         "cross_decade_multi": experiment_cross_decade_multi(
             dates, rets, n_epochs=n_epochs, batch_size=batch_size,
             n_test=n_test, seed=seed),
+        "budget_allocation_ablations":
+            experiment_budget_allocation_ablations(
+                dates, rets, n_epochs=n_epochs, batch_size=batch_size,
+                n_test=n_test, seed=seed),
     }
     os.makedirs(OUTDIR, exist_ok=True)
     with open(os.path.join(OUTDIR, "metrics.json"), "w") as f:

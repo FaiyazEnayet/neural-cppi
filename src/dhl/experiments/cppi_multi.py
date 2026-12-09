@@ -326,21 +326,13 @@ def _classic_multi_weight_fn(mix=MIX, multiplier=4.0, cap=1.0):
 
     Cushion is invested at ``multiplier * cushion / V`` (capped at 1.0:
     no leverage) and split across assets by ``mix``; the rest is cash.
+    Delegates to the matched traditional comparator in
+    ``dhl.policies.multi_asset_budget``.
     """
-    mix_t = torch.as_tensor(mix, dtype=torch.float32)
+    from dhl.policies.multi_asset_budget import classic_fixed_mix_weight_fn
 
-    def fn(i, V, tau_frac, cushion, vols_i, trail_i, floor_t):
-        w_risky = classic_cppi_weight(
-            V, floor=floor_t, multiplier=multiplier, cap=cap)
-        if not torch.is_tensor(w_risky):
-            w_risky = torch.full_like(V, w_risky)
-        w = torch.zeros(V.shape[0], len(mix) + 1,
-                        device=V.device, dtype=V.dtype)
-        w[:, : len(mix)] = w_risky.unsqueeze(1) * mix_t.to(V.device)
-        w[:, -1] = 1.0 - w_risky
-        return w
-
-    return fn
+    return classic_fixed_mix_weight_fn(
+        mix, multiplier=multiplier, cap=cap)
 
 
 def _risk_budget_multi_weight_fn(multiplier=4.0, cap=1.0):
@@ -351,19 +343,18 @@ def _risk_budget_multi_weight_fn(multiplier=4.0, cap=1.0):
     assets in inverse proportion to realized volatility, so the
     riskier asset gets the smaller slice. Falls back to the equal
     mix when vols are zero or non-finite. Cash takes the remainder.
+    The split delegates to ``vol_parity_allocation`` in
+    ``dhl.policies.multi_asset_budget``.
     """
+    from dhl.policies.multi_asset_budget import vol_parity_allocation
+
     def fn(i, V, tau_frac, cushion, vols_i, trail_i, floor_t):
         w_risky = classic_cppi_weight(
             V, floor=floor_t, multiplier=multiplier, cap=cap)
         if not torch.is_tensor(w_risky):
             w_risky = torch.full_like(V, w_risky)
+        shares = vol_parity_allocation(vols_i)
         na = vols_i.shape[1]
-        vols = vols_i.clamp_min(1e-6)
-        inv = 1.0 / vols
-        shares = inv / inv.sum(dim=1, keepdim=True)
-        finite = torch.isfinite(vols_i).all(dim=1)
-        equal = torch.full_like(shares, 1.0 / na)
-        shares = torch.where(finite.unsqueeze(1), shares, equal)
         w = torch.zeros(V.shape[0], na + 1,
                         device=V.device, dtype=V.dtype)
         w[:, :na] = w_risky.unsqueeze(1) * shares

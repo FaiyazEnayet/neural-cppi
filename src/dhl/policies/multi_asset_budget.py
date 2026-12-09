@@ -29,6 +29,18 @@ learned) and the research question itself are part 2. The softmax
 multi-asset policy is included in the baseline only as its seeded,
 untrained contract object, never as a trained result.
 
+Part 2 scope: the learned allocation, budget and joint policies
+below, trained through this same budget contract on asynchronous
+multi-regime bootstraps (see ``block_bootstrap_paths_async`` in
+``dhl.experiments.cppi_multi``), and the ablation report answering
+the research question: does neural asset selection add value once
+deterministic total-risk insurance is fair? The learned policies
+never bypass the contract: the allocation split still sums to one
+and stays long-only, the budget fraction still lies in [0, 1], and
+the executed weights are still ``B_t * u_t * p_t`` with the
+remainder in cash, so every accounting identity part 1 pinned
+still applies to them.
+
 Execution goes through the existing multi-asset ``rollout_multi``
 in ``dhl.experiments.cppi_multi``, which accounts every trade with
 the shared kernel in ``dhl.backtest.execution``. The oracle below
@@ -49,6 +61,7 @@ import os
 
 import numpy as np
 import torch
+import torch.nn as nn
 
 from dhl.experiments.cppi_learned import (
     CAP,
@@ -243,19 +256,25 @@ def validate_allocation(p, tol=ALLOCATION_TOL):
     ``p`` must be nonnegative and sum to one (within ``tol``). A
     vector outside those bounds is a different strategy, not an
     allocation, so it raises instead of being renormalized into
-    one. Values within ``tol`` of the bounds are clamped.
+    one. Values within ``tol`` of the bounds are clamped. The
+    effective tolerance is dtype-aware: a float32 vector cannot
+    sum to one more precisely than float32 rounding allows
+    (~1e-7), so a float32 input is judged at 10 * eps of its
+    dtype, while a float64 input keeps the 1e-9 bound.
     """
     if torch.is_tensor(p):
+        eff_tol = max(tol, 10.0 * torch.finfo(p.dtype).eps) \
+            if p.is_floating_point() else tol
         if p.ndim != 2:
             raise ValueError(
                 f"allocation must be 2-D (n_paths, n_assets), got "
                 f"shape {tuple(p.shape)}")
-        if bool((p < -tol).any()):
+        if bool((p < -eff_tol).any()):
             raise ValueError(
                 "allocation weights must be nonnegative, got min "
                 f"{float(p.min()):.6g}")
         dev = (p.sum(dim=1) - 1.0).abs()
-        if bool((dev > tol).any()):
+        if bool((dev > eff_tol).any()):
             raise ValueError(
                 "allocation weights must sum to one, got max "
                 f"deviation {float(dev.max()):.6g}")
@@ -918,4 +937,523 @@ def multi_asset_baseline_report(scenarios, multiplier=4.0, floor=FLOOR,
         "oracle": {"max_terminal_diff": abs(
             oracle["terminal_wealth"] - float(V_T[0]))},
         "self_financing_violations": violations,
+    }
+
+
+# --- part 2: learned allocation, budget and joint policies ----------------------
+#
+# The three ablations of the research question. Each one learns
+# exactly one degree of freedom (or both) through the same budget
+# contract above, so the accounting identities part 1 pinned still
+# apply: the allocation split sums to one and stays long-only, the
+# budget fraction stays in [0, 1], and the executed weights are
+# still B_t * u_t * p_t with the remainder in cash.
+#
+# A design constraint worth stating: the allocation split sees the
+# market state only (trailing vols and trailing mean returns), not
+# the insurance state, because the rollout's allocation-function
+# signature carries no tau or cushion; the budget fraction sees
+# the insurance state too (tau_frac, cushion) because the
+# fraction-function signature does. The joint policy shares one
+# trunk on the market state and adds the insurance state only at
+# its fraction head.
+
+
+class AllocationPolicy(nn.Module):
+    """MLP: (vols[N], trail_rets[N]) -> softmax(N) allocation split.
+
+    Allocation-only ablation: the budget stays the CPPI budget
+    (fraction 1) and only the split ``p_t`` is learned. Softmax
+    keeps the split long-only and summing to one by construction.
+    """
+
+    def __init__(self, n_assets, hidden_dims=(32, 32)):
+        super().__init__()
+        self.n_assets = n_assets
+        dim = 2 * n_assets
+        layers = []
+        for h in hidden_dims:
+            layers += [nn.Linear(dim, h), nn.Tanh()]
+            dim = h
+        layers.append(nn.Linear(dim, n_assets))
+        self.net = nn.Sequential(*layers)
+
+    def allocation(self, vols, trail):
+        x = torch.cat(
+            [
+                torch.as_tensor(vols, dtype=torch.float32),
+                torch.as_tensor(trail, dtype=torch.float32),
+            ],
+            dim=1,
+        )
+        return torch.softmax(self.net(x), dim=1)
+
+    def forward(self, vols, trail):
+        return self.allocation(vols, trail)
+
+
+class BudgetFractionPolicy(nn.Module):
+    """MLP: (tau_frac, cushion, vols[N], trail_rets[N]) -> u_t in [0, 1].
+
+    Budget-only ablation: the split stays a deterministic rule
+    (equal-weight by default) and only the budget fraction ``u_t``
+    is learned. A sigmoid keeps the fraction inside [0, 1] by
+    construction, so the learned budget can only shrink the CPPI
+    budget, never exceed it.
+    """
+
+    def __init__(self, n_assets, hidden_dims=(32, 32)):
+        super().__init__()
+        self.n_assets = n_assets
+        dim = 2 + 2 * n_assets
+        layers = []
+        for h in hidden_dims:
+            layers += [nn.Linear(dim, h), nn.Tanh()]
+            dim = h
+        layers.append(nn.Linear(dim, 1))
+        self.net = nn.Sequential(*layers)
+
+    def fraction(self, tau_frac, cushion, vols, trail):
+        x = torch.cat(
+            [
+                torch.as_tensor(tau_frac, dtype=torch.float32)
+                .reshape(-1, 1),
+                torch.as_tensor(cushion, dtype=torch.float32)
+                .reshape(-1, 1),
+                torch.as_tensor(vols, dtype=torch.float32),
+                torch.as_tensor(trail, dtype=torch.float32),
+            ],
+            dim=1,
+        )
+        return torch.sigmoid(self.net(x)).squeeze(1)
+
+    def forward(self, tau_frac, cushion, vols, trail):
+        return self.fraction(tau_frac, cushion, vols, trail)
+
+
+class JointBudgetAllocationPolicy(nn.Module):
+    """One network, two heads: a shared trunk on the market state.
+
+    Jointly-learned ablation: the trunk reads (vols[N], trail[N])
+    into a hidden state ``h``; the allocation head maps ``h`` to
+    the softmax split ``p_t``, and the fraction head maps
+    ``(h, tau_frac, cushion)`` to the sigmoid budget fraction
+    ``u_t``. Both degrees of freedom are learned together, sharing
+    the market-state representation.
+    """
+
+    def __init__(self, n_assets, hidden_dims=(32, 32)):
+        super().__init__()
+        self.n_assets = n_assets
+        dim = 2 * n_assets
+        layers = []
+        for h in hidden_dims:
+            layers += [nn.Linear(dim, h), nn.Tanh()]
+            dim = h
+        self.trunk = nn.Sequential(*layers)
+        self.alloc_head = nn.Linear(dim, n_assets)
+        self.frac_head = nn.Linear(dim + 2, 1)
+
+    def _trunk(self, vols, trail):
+        x = torch.cat(
+            [
+                torch.as_tensor(vols, dtype=torch.float32),
+                torch.as_tensor(trail, dtype=torch.float32),
+            ],
+            dim=1,
+        )
+        return self.trunk(x)
+
+    def allocation(self, vols, trail):
+        return torch.softmax(self.alloc_head(self._trunk(vols, trail)),
+                             dim=1)
+
+    def fraction(self, tau_frac, cushion, vols, trail):
+        h = self._trunk(vols, trail)
+        x = torch.cat(
+            [
+                h,
+                torch.as_tensor(tau_frac, dtype=torch.float32)
+                .reshape(-1, 1),
+                torch.as_tensor(cushion, dtype=torch.float32)
+                .reshape(-1, 1),
+            ],
+            dim=1,
+        )
+        return torch.sigmoid(self.frac_head(x)).squeeze(1)
+
+    def forward(self, tau_frac, cushion, vols, trail):
+        return (self.allocation(vols, trail),
+                self.fraction(tau_frac, cushion, vols, trail))
+
+
+# --- learned weight-function adapters -----------------------------------------
+#
+# Each adapter is a rollout weight function built from a learned
+# policy through ``multi_asset_budget_weight_fn``, so the learned
+# controllers run through exactly the same budget, validation and
+# accounting as the deterministic ones. Policies are float32; the
+# adapters cast the rollout's features down and the weights back
+# up to the rollout's dtype, so a float64 property rollout and a
+# float32 training rollout both work.
+
+
+def _allocation_fn_from_policy(policy):
+    """Rollout allocation function closing over a learned policy."""
+
+    def fn(i, V, vols_i, trail_i, floor_t):
+        p = policy.allocation(vols_i.to(torch.float32),
+                              trail_i.to(torch.float32))
+        # Judge the sum at the policy's own precision before
+        # renormalizing: a genuinely non-summing allocation must
+        # still raise here instead of being silently repaired by
+        # the division below. Softmax in float32 leaves ~1e-7
+        # rounding, which the renormalization then removes in the
+        # rollout's dtype (differentiably, so training grads
+        # still flow through it).
+        dev = (p.sum(dim=1) - 1.0).abs()
+        if bool((dev > 10.0 * torch.finfo(torch.float32).eps).any()):
+            raise ValueError(
+                "learned allocation weights must sum to one, got max "
+                f"deviation {float(dev.max()):.6g}")
+        p = p.to(dtype=V.dtype)
+        p = p / p.sum(dim=1, keepdim=True)
+        return p
+
+    return fn
+
+
+def _fraction_fn_from_policy(policy):
+    """Rollout budget-fraction function closing over a learned policy."""
+
+    def fn(i, V, tau_frac, cushion, vols_i, trail_i, floor_t):
+        t = torch.full((V.shape[0],), float(tau_frac),
+                       dtype=torch.float32, device=V.device)
+        if torch.is_tensor(cushion):
+            c = cushion.to(torch.float32)
+        else:
+            c = torch.full_like(t, float(cushion))
+        u = policy.fraction(t, c, vols_i.to(torch.float32),
+                            trail_i.to(torch.float32))
+        return u.to(dtype=V.dtype)
+
+    return fn
+
+
+def learned_allocation_weight_fn(policy, multiplier=4.0, floor=FLOOR,
+                                 cap=MULTI_CAP):
+    """Allocation-only ablation: learned split, full CPPI budget.
+
+    ``policy`` is an ``AllocationPolicy``; the budget fraction is
+    1, so the executed weights are ``B_t * p_t`` with the remainder
+    in cash.
+    """
+    return multi_asset_budget_weight_fn(
+        _allocation_fn_from_policy(policy), multiplier=multiplier,
+        floor=floor, cap=cap)
+
+
+def learned_budget_weight_fn(policy, allocation_fn, multiplier=4.0,
+                             floor=FLOOR, cap=MULTI_CAP):
+    """Budget-only ablation: learned fraction, deterministic split.
+
+    ``policy`` is a ``BudgetFractionPolicy`` and ``allocation_fn``
+    a deterministic allocator (for example the equal-weight
+    allocator); the executed weights are ``B_t * u_t * p_t``.
+    """
+    return multi_asset_budget_weight_fn(
+        allocation_fn, multiplier=multiplier, floor=floor, cap=cap,
+        fraction_fn=_fraction_fn_from_policy(policy))
+
+
+def jointly_learned_weight_fn(policy, multiplier=4.0, floor=FLOOR,
+                              cap=MULTI_CAP):
+    """Jointly-learned ablation: one policy learns split and fraction.
+
+    ``policy`` is a ``JointBudgetAllocationPolicy``; both heads run
+    through the same budget contract, so the executed weights are
+    still ``B_t * u_t * p_t`` with the remainder in cash.
+    """
+    return multi_asset_budget_weight_fn(
+        _allocation_fn_from_policy(policy), multiplier=multiplier,
+        floor=floor, cap=cap,
+        fraction_fn=_fraction_fn_from_policy(policy))
+
+
+# --- training -------------------------------------------------------------------
+
+
+def train_budget_ablation_policy(policy, weight_fn, sampler, horizon_days,
+                                 n_epochs=100, batch_size=1024, lr=1e-3,
+                                 floor_penalty=30.0, seed=11, log_every=25):
+    """Train one ablation policy on fresh sampled paths every epoch.
+
+    The objective mirrors ``train_multi_policy`` in
+    ``dhl.experiments.cppi_multi``: maximize ``E[V_T] -
+    floor_penalty * E[worst shortfall vs the floor along the
+    path]``. ``sampler(n, seed)`` returns price paths of shape
+    ``(n, horizon_days + 1, n_assets)``; ``weight_fn`` is the
+    ablation's rollout weight function. The torch stream is seeded
+    at train start, so the init stream (via ``seeded_policy``) and
+    the training stream stay independent, and sampler draws keep
+    their separate ``seed + epoch`` numpy seeds. Returns the
+    per-epoch objective history.
+    """
+    from dhl.experiments.cppi_multi import rollout_multi
+
+    torch.manual_seed(seed)
+    optimizer = torch.optim.Adam(policy.parameters(), lr=lr)
+    history = []
+    for epoch in range(n_epochs):
+        P_np = sampler(batch_size, seed + epoch)
+        P = torch.as_tensor(P_np, dtype=torch.float32)
+        V_T, W, F = rollout_multi(
+            P, weight_fn, return_path=True)
+        shortfall = torch.relu(F - W).amax(dim=1)
+        objective = -(V_T.mean() - floor_penalty * shortfall.mean())
+        optimizer.zero_grad()
+        objective.backward()
+        nn.utils.clip_grad_norm_(policy.parameters(), 1.0)
+        optimizer.step()
+        history.append(float(objective.detach()))
+        if log_every and (epoch + 1) % log_every == 0:
+            with torch.no_grad():
+                ev = float(V_T.mean())
+                pb = float((shortfall > 0).float().mean())
+            print(
+                f"epoch {epoch + 1:4d}/{n_epochs}  objective={history[-1]:.4f}  "
+                f"E[V_T]={ev:.2f}  P(breach)={pb:.3f}",
+                flush=True,
+            )
+    return history
+
+
+# --- ablation report --------------------------------------------------------------
+
+
+def multi_asset_ablation_report(train_sampler, test_scenarios, n_epochs=50,
+                                batch_size=256, multiplier=4.0, floor=FLOOR,
+                                cap=MULTI_CAP, cost_rate=COST_RATE, seed=11,
+                                log_every=0):
+    """Ablation report: the research question, measured on held-out data.
+
+    Trains the three ablations (allocation-only, budget-only,
+    jointly learned) on fresh paths from ``train_sampler`` every
+    epoch, then evaluates them on ``test_scenarios`` — the same
+    ``(seed, P, provenance)`` shape as
+    :func:`multi_asset_baseline_report` — alongside the
+    deterministic allocators, the classic fixed-mix comparator and
+    buy-and-hold, all on precisely the same return dates, floor
+    and costs. ``train_sampler(n, s)`` returns price paths of shape
+    ``(n, steps + 1, n_assets)``; the training horizon is the test
+    scenarios' step count. Every run goes through the shared
+    rollout with a per-trade ledger, so the report carries the
+    total self-financing violation count and the independent-oracle
+    agreement for the equal-weight allocator, exactly as the
+    baseline report does.
+
+    Returns the rows per controller plus the training histories
+    and the measured gap between the jointly-learned controller
+    and the best deterministic allocator on the held-out
+    scenarios. Numbers are reported as measured; no controller is
+    promoted over another here.
+    """
+    from dhl.experiments.cppi_learned import policy_init_hash, seeded_policy
+    from dhl.experiments.cppi_multi import rollout_multi
+
+    if not test_scenarios:
+        raise ValueError("ablation needs at least one test scenario")
+    n_assets = test_scenarios[0][1].shape[2]
+    steps = test_scenarios[0][1].shape[1] - 1
+    for _, P, _ in test_scenarios:
+        if P.shape[2] != n_assets or P.shape[1] - 1 != steps:
+            raise ValueError(
+                "test scenarios must share an asset count and horizon")
+    mix = tuple(1.0 / n_assets for _ in range(n_assets))
+
+    # Train the three ablations on fresh sampled paths every epoch.
+    alloc_policy = seeded_policy(AllocationPolicy, n_assets, seed=seed)
+    budget_policy = seeded_policy(BudgetFractionPolicy, n_assets, seed=seed)
+    joint_policy = seeded_policy(JointBudgetAllocationPolicy, n_assets,
+                                 seed=seed)
+    training = {}
+    for name, policy, wfn in (
+            ("allocation_only", alloc_policy,
+             learned_allocation_weight_fn(
+                 alloc_policy, multiplier=multiplier, floor=floor,
+                 cap=cap)),
+            ("budget_only", budget_policy,
+             learned_budget_weight_fn(
+                 budget_policy, equal_weight_allocator(n_assets),
+                 multiplier=multiplier, floor=floor, cap=cap)),
+            ("jointly_learned", joint_policy,
+             jointly_learned_weight_fn(
+                 joint_policy, multiplier=multiplier, floor=floor,
+                 cap=cap))):
+        init_hash = policy_init_hash(policy)
+        history = train_budget_ablation_policy(
+            policy, wfn, train_sampler, steps, n_epochs=n_epochs,
+            batch_size=batch_size, seed=seed, log_every=log_every)
+        training[name] = {
+            "init_hash": init_hash,
+            "trained_hash": policy_init_hash(policy),
+            "first_objective": history[0],
+            "last_objective": history[-1],
+            "n_epochs": len(history),
+        }
+
+    # Evaluate every controller on the same held-out scenarios.
+    P0 = np.asarray(test_scenarios[0][1], dtype=float)
+    lr = np.log(P0[:, 1:, :] / P0[:, :-1, :]).reshape(-1, n_assets)
+    cov = np.cov(lr, rowvar=False)
+    allocators = deterministic_multi_asset_allocators(cov=cov)
+    weight_fns = {
+        name: multi_asset_budget_weight_fn(
+            alloc, multiplier=multiplier, floor=floor, cap=cap)
+        for name, alloc in allocators.items()
+    }
+    weight_fns["allocation_only"] = learned_allocation_weight_fn(
+        alloc_policy, multiplier=multiplier, floor=floor, cap=cap)
+    weight_fns["budget_only"] = learned_budget_weight_fn(
+        budget_policy, equal_weight_allocator(n_assets),
+        multiplier=multiplier, floor=floor, cap=cap)
+    weight_fns["jointly_learned"] = jointly_learned_weight_fn(
+        joint_policy, multiplier=multiplier, floor=floor, cap=cap)
+    weight_fns["classic_m4_mix"] = classic_fixed_mix_weight_fn(
+        mix, multiplier=multiplier, cap=cap, floor=floor)
+
+    agg = {name: {"wealth": [], "shortfall": [], "fees": [],
+                  "breach_terminal": 0, "breach_anytime": 0,
+                  "gross_min": float("inf"), "gross_max": 0.0}
+           for name in weight_fns}
+    violations = 0
+    with torch.no_grad():
+        for seed_s, P, provenance in test_scenarios:
+            Pt = torch.as_tensor(np.asarray(P, dtype=float),
+                                 dtype=torch.float64)
+            for name, wfn in weight_fns.items():
+                seen = []
+
+                def recording(i, V, tau_frac, cushion, vols_i, trail_i,
+                              floor_t, _fn=wfn, _seen=seen):
+                    w = _fn(i, V, tau_frac, cushion, vols_i, trail_i,
+                            floor_t)
+                    _seen.append(float(w[:, :-1].sum(dim=1).max()))
+                    return w
+
+                V_T, path, _, ledger = rollout_multi(
+                    Pt, recording, floor=floor, cost_rate=cost_rate,
+                    return_path=True, return_ledger=True)
+                a = agg[name]
+                a["wealth"].append(V_T.numpy())
+                a["shortfall"].append(
+                    np.clip(floor - V_T.numpy(), 0.0, None))
+                a["fees"].append(ledger["fee"].sum(axis=0))
+                a["breach_terminal"] += int((V_T.numpy() < floor).sum())
+                a["breach_anytime"] += int(
+                    (path.numpy().min(axis=1) < floor).sum())
+                a["gross_min"] = min(a["gross_min"], min(seen))
+                a["gross_max"] = max(a["gross_max"], max(seen))
+                violations += ledger_multi_asset_violations(
+                    ledger, np.asarray(P, dtype=float), V_T.numpy())
+
+    rows = []
+    for name in weight_fns:
+        a = agg[name]
+        wealth = np.concatenate(a["wealth"])
+        shortfall = np.concatenate(a["shortfall"])
+        fees = np.concatenate(a["fees"])
+        rows.append({
+            "controller": name,
+            "mean_terminal_wealth": float(wealth.mean()),
+            "mean_return": float(wealth.mean()) / V0 - 1.0,
+            "mean_shortfall": float(shortfall.mean()),
+            "breach_count_terminal": a["breach_terminal"],
+            "breach_count_anytime": a["breach_anytime"],
+            "mean_fees": float(fees.mean()),
+            "gross_exposure_min": a["gross_min"],
+            "gross_exposure_max": a["gross_max"],
+            "n_paths": int(wealth.shape[0]),
+        })
+
+    bh_wealth, bh_short, bh_breach_t, bh_breach_a, bh_fees = [], [], 0, 0, []
+    for _, P, _ in test_scenarios:
+        terminal, marks = buy_and_hold_wealth(
+            np.asarray(P, dtype=float), mix=mix, cost_rate=cost_rate)
+        bh_wealth.append(terminal)
+        bh_short.append(np.clip(floor - terminal, 0.0, None))
+        bh_breach_t += int((terminal < floor).sum())
+        bh_breach_a += int((marks.min(axis=1) < floor).sum())
+        bh_fees.append(np.full(terminal.shape,
+                               cost_rate * float(V0) / (1.0 + cost_rate)))
+    bh_wealth = np.concatenate(bh_wealth)
+    bh_short = np.concatenate(bh_short)
+    rows.append({
+        "controller": "buy_and_hold",
+        "mean_terminal_wealth": float(bh_wealth.mean()),
+        "mean_return": float(bh_wealth.mean()) / V0 - 1.0,
+        "mean_shortfall": float(bh_short.mean()),
+        "breach_count_terminal": bh_breach_t,
+        "breach_count_anytime": bh_breach_a,
+        "mean_fees": float(np.concatenate(bh_fees).mean()),
+        "gross_exposure_min": float(sum(mix)),
+        "gross_exposure_max": float(sum(mix)),
+        "n_paths": int(bh_wealth.shape[0]),
+    })
+
+    # Oracle agreement: equal-weight allocator, first scenario,
+    # first path (same check as the baseline report).
+    seed0, P0s, _ = test_scenarios[0]
+    P0t = torch.as_tensor(np.asarray(P0s, dtype=float),
+                          dtype=torch.float64)
+    V_T = rollout_multi(
+        P0t[:1], multi_asset_budget_weight_fn(
+            equal_weight_allocator(n_assets), multiplier=multiplier,
+            floor=floor, cap=cap),
+        floor=floor, cost_rate=cost_rate)
+    oracle = oracle_multi_asset_rollout(
+        np.asarray(P0s[0], dtype=float),
+        lambda i, wealth: equal_weight_allocation(n_assets),
+        multiplier=multiplier, floor=floor, cap=cap,
+        cost_rate=cost_rate)
+
+    # The research question, as measured on these held-out scenarios:
+    # the jointly-learned controller against the best deterministic
+    # allocator (equal-weight, vol parity, conservative dynamic,
+    # risk parity, classic fixed-mix).
+    by_name = {row["controller"]: row for row in rows}
+    deterministic = ["equal_weight", "vol_parity",
+                     "conservative_dynamic", "risk_parity",
+                     "classic_m4_mix"]
+    best_det = max(deterministic,
+                   key=lambda n: by_name[n]["mean_terminal_wealth"])
+    return {
+        "n_scenarios": len(test_scenarios),
+        "seeds": [int(s) for s, _, _ in test_scenarios],
+        "provenance": [prov for _, _, prov in test_scenarios],
+        "multiplier": multiplier,
+        "floor": floor,
+        "cap": cap,
+        "cost_rate": cost_rate,
+        "n_epochs": n_epochs,
+        "batch_size": batch_size,
+        "controllers": rows,
+        "training": training,
+        "oracle": {"max_terminal_diff": abs(
+            oracle["terminal_wealth"] - float(V_T[0]))},
+        "self_financing_violations": violations,
+        "research_question": {
+            "best_deterministic": best_det,
+            "best_deterministic_mean_terminal_wealth":
+                by_name[best_det]["mean_terminal_wealth"],
+            "jointly_learned_mean_terminal_wealth":
+                by_name["jointly_learned"]["mean_terminal_wealth"],
+            "allocation_only_mean_terminal_wealth":
+                by_name["allocation_only"]["mean_terminal_wealth"],
+            "budget_only_mean_terminal_wealth":
+                by_name["budget_only"]["mean_terminal_wealth"],
+            "joint_minus_best_deterministic":
+                by_name["jointly_learned"]["mean_terminal_wealth"]
+                - by_name[best_det]["mean_terminal_wealth"],
+        },
     }

@@ -24,10 +24,17 @@ import numpy as np
 import pytest
 import torch
 
-from dhl.experiments.cppi_learned import COST_RATE, FLOOR, V0
+from dhl.experiments.cppi_learned import (
+    COST_RATE,
+    DT,
+    FLOOR,
+    V0,
+    policy_init_hash,
+)
 from dhl.experiments.cppi_multi import (
     TICKERS,
     _learned_multi_weight_fn,
+    block_bootstrap_paths_async,
     block_bootstrap_paths_multi,
     rollout_multi,
     seeded_policy,
@@ -37,6 +44,11 @@ from dhl.markets.gbm import simulate_gbm
 from dhl.markets.real import load_aligned_returns
 from dhl.policies.multi_asset_budget import (
     MULTI_CAP,
+    AllocationPolicy,
+    BudgetFractionPolicy,
+    JointBudgetAllocationPolicy,
+    _allocation_fn_from_policy,
+    _fraction_fn_from_policy,
     buy_and_hold_wealth,
     classic_fixed_mix_weight_fn,
     conservative_dynamic_allocation,
@@ -45,7 +57,11 @@ from dhl.policies.multi_asset_budget import (
     equal_weight_allocator,
     fixed_mix_allocation,
     genuine_aligned_prices,
+    jointly_learned_weight_fn,
+    learned_allocation_weight_fn,
+    learned_budget_weight_fn,
     ledger_multi_asset_violations,
+    multi_asset_ablation_report,
     multi_asset_baseline_report,
     multi_asset_budget,
     multi_asset_budget_weight_fn,
@@ -56,6 +72,7 @@ from dhl.policies.multi_asset_budget import (
     risk_parity_allocator,
     simulated_prices,
     tail_adjusted_multiplier,
+    train_budget_ablation_policy,
     validate_allocation,
     validate_price_calendar,
     vol_parity_allocation,
@@ -492,3 +509,373 @@ def test_stage3_neural_cppi_7_part_1_baseline_capture():
         assert row["gross_exposure_max"] <= MULTI_CAP + TOL
         assert np.isfinite(row["mean_terminal_wealth"])
         assert row["mean_fees"] >= 0.0
+
+
+# --- part 2: learned allocation / budget / joint ablations -----------------------
+#
+# The same 50 property-based accounting cases as part 1, now run
+# through the three learned ablations (allocation-only, budget-only,
+# jointly learned) with seeded untrained policies: in every case cash
+# plus marked holdings reconciles to wealth within 1e-9, gross
+# exposure obeys the selected cap, provenance is genuine or
+# explicitly simulated, the matched traditional comparator runs on
+# the same prices with the same tolerance, and the independent
+# oracle agrees with the rollout on the first path. The learned
+# policies never bypass the budget contract, so the same identities
+# must hold for them.
+
+
+def _trailing_means(path_prices, window=21):
+    """Causal trailing mean log return per step, shape (steps, n_assets).
+
+    Same convention as the rollout's trail feature: the feature at
+    step ``i`` uses only returns before ``i``; the first step is 0.
+    """
+    lr = np.log(path_prices[1:] / path_prices[:-1])
+    steps, na = lr.shape
+    out = np.zeros((steps, na))
+    for i in range(steps):
+        j = max(0, i - window)
+        w = lr[j:i]
+        if w.shape[0] > 0:
+            out[i] = w.mean(axis=0)
+    return out
+
+
+def _learned_weight_fns_for_case(case):
+    """Seeded untrained learned weight functions for one case."""
+    n_assets = case["n_assets"]
+    seed = case["seed"]
+    alloc_policy = seeded_policy(AllocationPolicy, n_assets, seed=seed)
+    budget_policy = seeded_policy(BudgetFractionPolicy, n_assets, seed=seed)
+    joint_policy = seeded_policy(JointBudgetAllocationPolicy, n_assets,
+                                 seed=seed)
+    return {
+        "allocation_only": (
+            alloc_policy,
+            learned_allocation_weight_fn(
+                alloc_policy, multiplier=case["multiplier"],
+                floor=FLOOR, cap=case["cap"])),
+        "budget_only": (
+            budget_policy,
+            learned_budget_weight_fn(
+                budget_policy, equal_weight_allocator(n_assets),
+                multiplier=case["multiplier"], floor=FLOOR,
+                cap=case["cap"])),
+        "jointly_learned": (
+            joint_policy,
+            jointly_learned_weight_fn(
+                joint_policy, multiplier=case["multiplier"],
+                floor=FLOOR, cap=case["cap"])),
+    }
+
+
+def _oracle_mirrors_for_case(case, P_path, policy, kind):
+    """Oracle shares/fraction callables mirroring a learned rollout.
+
+    The oracle recomputes the rollout's own features from the path
+    (trailing vols and trailing mean returns, window 21) and calls
+    the same adapter functions the rollout used, so the mirror is
+    the same computation, not a second implementation.
+    """
+    from dhl.experiments.cppi_learned import DT
+
+    steps, n_assets = P_path.shape[0] - 1, P_path.shape[1]
+    vols = _trailing_vols(P_path)
+    trail = _trailing_means(P_path)
+    total = steps * DT
+
+    def _tensors(i):
+        v = torch.as_tensor(vols[i], dtype=torch.float64).unsqueeze(0)
+        t = torch.as_tensor(trail[i], dtype=torch.float64).unsqueeze(0)
+        return v, t
+
+    def shares(i, wealth):
+        v, t = _tensors(i)
+        alloc_fn = _allocation_fn_from_policy(policy)
+        with torch.no_grad():
+            return alloc_fn(
+                i, torch.tensor([wealth], dtype=torch.float64),
+                v, t, torch.tensor([FLOOR], dtype=torch.float64)
+            )[0].numpy()
+
+    def fraction(i, wealth):
+        tau = (total - i * DT) / total
+        cushion = max(min((wealth - FLOOR) / wealth, 1.0), -1.0)
+        v, t = _tensors(i)
+        frac_fn = _fraction_fn_from_policy(policy)
+        with torch.no_grad():
+            return float(frac_fn(
+                i, torch.tensor([wealth], dtype=torch.float64), tau,
+                torch.tensor([cushion], dtype=torch.float64), v, t,
+                torch.tensor([FLOOR], dtype=torch.float64))[0])
+
+    if kind == "allocation_only":
+        return shares, 1.0
+    if kind == "budget_only":
+        return (lambda i, wealth: equal_weight_allocation(n_assets),
+                fraction)
+    return shares, fraction
+
+
+@pytest.mark.parametrize("case", _property_cases(),
+                         ids=[f"case-{c['k']}" for c in _property_cases()])
+def test_stage3_neural_cppi_7_part_2_accounting(case):
+    aligned = _aligned()
+    P, provenance, _alloc, mix = _build_case(case, aligned)
+    P_np = P.numpy()
+    n_assets = case["n_assets"]
+
+    # Provenance: every price series is genuine or explicitly simulated.
+    assert provenance["source"] in ("genuine", "simulated")
+    if case["source"] == "genuine":
+        assert provenance["source"] == "genuine"
+        assert provenance["start"] == aligned[0][0]
+        assert provenance["end"] == aligned[0][-1]
+    else:
+        assert provenance["source"] == "simulated"
+        assert "simulate_gbm" in provenance["origin"]
+
+    for kind, (policy, wfn) in _learned_weight_fns_for_case(case).items():
+        gross_seen = []
+
+        def recording(i, V, tau_frac, cushion, vols_i, trail_i, floor_t,
+                      _fn=wfn, _seen=gross_seen):
+            w = _fn(i, V, tau_frac, cushion, vols_i, trail_i, floor_t)
+            _seen.append(float(w[:, :-1].sum(dim=1).max()))
+            return w
+
+        with torch.no_grad():
+            V_T, path, _, ledger = rollout_multi(
+                P, recording, floor=FLOOR, cost_rate=COST_RATE,
+                return_path=True, return_ledger=True)
+
+        # Gross exposure obeys the selected cap, every step, every path.
+        assert max(gross_seen) <= case["cap"] + TOL
+        assert min(gross_seen) >= 0.0
+
+        # Cash plus marked holdings reconciles to wealth within 1e-9.
+        assert ledger_multi_asset_violations(
+            ledger, P_np, V_T.numpy(), tol=TOL) == 0
+
+        # Independent oracle agrees with the rollout on the first path.
+        shares_fn, fraction = _oracle_mirrors_for_case(
+            case, P_np[0], policy, kind)
+        oracle = oracle_multi_asset_rollout(
+            P_np[0], shares_fn, multiplier=case["multiplier"],
+            floor=FLOOR, cap=case["cap"], cost_rate=COST_RATE,
+            fraction=fraction)
+        assert abs(oracle["terminal_wealth"] - float(V_T[0])) <= 1e-6
+
+    # Matched traditional comparator on the same prices, dates,
+    # floor and costs, accounting reconciling to the same tolerance.
+    with torch.no_grad():
+        Vc, _, _, ledger_c = rollout_multi(
+            P, classic_fixed_mix_weight_fn(
+                mix, multiplier=case["multiplier"], cap=case["cap"]),
+            floor=FLOOR, cost_rate=COST_RATE,
+            return_path=True, return_ledger=True)
+    assert bool(np.isfinite(Vc.numpy()).all())
+    assert ledger_multi_asset_violations(
+        ledger_c, P_np, Vc.numpy(), tol=TOL) == 0
+
+
+# --- learned policy outputs ------------------------------------------------------
+
+
+def test_stage3_neural_cppi_7_part_2_policy_outputs_are_valid():
+    vols = torch.rand(5, 3)
+    trail = torch.randn(5, 3) * 0.01
+    tau = torch.full((5,), 0.5)
+    cushion = torch.full((5,), 0.1)
+    alloc = seeded_policy(AllocationPolicy, 3, seed=11)
+    p = alloc.allocation(vols, trail)
+    assert p.shape == (5, 3)
+    assert bool((p >= 0).all())
+    assert torch.max(torch.abs(p.sum(dim=1) - 1.0)) <= 1e-6
+    budget = seeded_policy(BudgetFractionPolicy, 3, seed=11)
+    u = budget.fraction(tau, cushion, vols, trail)
+    assert u.shape == (5,)
+    assert bool((u >= 0).all()) and bool((u <= 1).all())
+    joint = seeded_policy(JointBudgetAllocationPolicy, 3, seed=11)
+    pj = joint.allocation(vols, trail)
+    uj = joint.fraction(tau, cushion, vols, trail)
+    assert pj.shape == (5, 3)
+    assert torch.max(torch.abs(pj.sum(dim=1) - 1.0)) <= 1e-6
+    assert bool((uj >= 0).all()) and bool((uj <= 1).all())
+    # Same seed gives the same initialization regardless of order.
+    alloc2 = seeded_policy(AllocationPolicy, 3, seed=11)
+    assert torch.equal(
+        alloc.net[0].weight, alloc2.net[0].weight)
+
+
+def test_stage3_neural_cppi_7_part_2_learned_weight_fn_fails_closed():
+    import torch.nn as nn
+
+    class RogueAllocation(nn.Module):
+        def allocation(self, vols, trail):
+            return torch.full((vols.shape[0], 2), 0.6)
+
+    class RogueFraction(nn.Module):
+        def fraction(self, tau, cushion, vols, trail):
+            return torch.full((vols.shape[0],), 1.5)
+
+    P = torch.full((2, 4, 2), 100.0, dtype=torch.float64)
+    P[:, 1:, :] = 101.0
+    with pytest.raises(ValueError):
+        with torch.no_grad():
+            rollout_multi(
+                P, learned_allocation_weight_fn(RogueAllocation()),
+                floor=FLOOR, cost_rate=COST_RATE)
+    with pytest.raises(ValueError):
+        with torch.no_grad():
+            rollout_multi(
+                P, learned_budget_weight_fn(
+                    RogueFraction(), equal_weight_allocator(2)),
+                floor=FLOOR, cost_rate=COST_RATE)
+
+
+def test_stage3_neural_cppi_7_part_2_validate_allocation_dtype_tol():
+    # Float32 cannot sum to one more precisely than its own
+    # rounding, so it is judged at 10 * eps of its dtype.
+    assert validate_allocation(
+        torch.tensor([[0.4, 0.6]], dtype=torch.float32)) is not None
+    with pytest.raises(ValueError):
+        validate_allocation(
+            torch.tensor([[0.5, 0.50001]], dtype=torch.float32))
+    # Float64 keeps the 1e-9 bound.
+    with pytest.raises(ValueError):
+        validate_allocation(
+            torch.tensor([[0.5, 0.5000001]], dtype=torch.float64))
+    assert validate_allocation(
+        torch.tensor([[0.25, 0.75]], dtype=torch.float64)) is not None
+
+
+# --- asynchronous regimes ----------------------------------------------------------
+
+
+def test_stage3_neural_cppi_7_part_2_async_sampler():
+    from dhl.markets.real import load_async_ticker_returns
+
+    async_returns = load_async_ticker_returns(TICKERS)
+    # Each ticker keeps its own history: SPY back to 2007, TLT/GLD
+    # from 2015. No pre-inception price is invented.
+    assert async_returns["SPY"]["dates"][0] == "2007-01-04"
+    assert async_returns["TLT"]["dates"][0] == "2015-01-05"
+    assert async_returns["GLD"]["dates"][0] == "2015-01-05"
+
+    P, provenance = block_bootstrap_paths_async(
+        async_returns, TICKERS, 8, 21, seed=11)
+    assert P.shape == (8, 22, 3)
+    assert bool(np.isfinite(P).all()) and bool((P > 0).all())
+    # Every block source date is a real committed date for that asset.
+    for t in TICKERS:
+        committed = set(async_returns[t]["dates"])
+        assert set(provenance[t]["block_source_dates"]) <= committed
+        assert provenance[t]["series_start"] == async_returns[t]["dates"][0]
+        assert provenance[t]["series_end"] == async_returns[t]["dates"][-1]
+    # SPY blocks span the 2015 boundary: the sampler mixes the
+    # pre-2015 regimes (including 2008) with later ones, while TLT
+    # and GLD never draw before their 2015 inception.
+    spy_dates = provenance["SPY"]["block_source_dates"]
+    assert spy_dates[0] < "2015-01-02" < spy_dates[-1]
+    assert provenance["TLT"]["block_source_dates"][0] >= "2015-01-02"
+    assert provenance["GLD"]["block_source_dates"][0] >= "2015-01-02"
+
+    # A regime-restricted draw stays inside its regime.
+    _, prov08 = block_bootstrap_paths_async(
+        async_returns, TICKERS, 4, 21, seed=5,
+        regimes={"SPY": ("2008-01-01", "2008-12-31")})
+    assert all(d.startswith("2008")
+               for d in prov08["SPY"]["block_source_dates"])
+    # A regime before a ticker's history raises instead of
+    # inventing prices for it.
+    with pytest.raises(ValueError):
+        block_bootstrap_paths_async(
+            async_returns, TICKERS, 2, 21, seed=5,
+            regimes={"TLT": ("2008-01-01", "2008-12-31")})
+
+
+# --- training and ablation report ----------------------------------------------------
+
+
+def _tiny_async_sampler(async_returns, horizon=10):
+    def sampler(n, s):
+        P, _ = block_bootstrap_paths_async(
+            async_returns, TICKERS, n, horizon, seed=s)
+        return P
+    return sampler
+
+
+def test_stage3_neural_cppi_7_part_2_training_smoke():
+    from dhl.markets.real import load_async_ticker_returns
+
+    async_returns = load_async_ticker_returns(TICKERS)
+    sampler = _tiny_async_sampler(async_returns, horizon=10)
+    policy = seeded_policy(JointBudgetAllocationPolicy, 3, seed=11)
+    init_hash = policy_init_hash(policy)
+    history = train_budget_ablation_policy(
+        policy, jointly_learned_weight_fn(policy), sampler, 10,
+        n_epochs=3, batch_size=8, seed=11, log_every=0)
+    assert len(history) == 3
+    assert all(np.isfinite(h) for h in history)
+    # Training moved the weights.
+    assert policy_init_hash(policy) != init_hash
+    # The trained policy still runs through the contract cleanly.
+    P_np, _ = block_bootstrap_paths_async(
+        async_returns, TICKERS, 2, 10, seed=99)
+    P = torch.as_tensor(P_np, dtype=torch.float64)
+    with torch.no_grad():
+        V_T, _, _, ledger = rollout_multi(
+            P, jointly_learned_weight_fn(policy), floor=FLOOR,
+            cost_rate=COST_RATE, return_path=True, return_ledger=True)
+    assert bool(np.isfinite(V_T.numpy()).all())
+    assert ledger_multi_asset_violations(
+        ledger, P_np, V_T.numpy(), tol=TOL) == 0
+
+
+def test_stage3_neural_cppi_7_part_2_ablation_report_smoke():
+    from dhl.markets.real import load_async_ticker_returns
+
+    aligned = _aligned()
+    async_returns = load_async_ticker_returns(TICKERS)
+    sampler = _tiny_async_sampler(async_returns, horizon=10)
+    scenarios = []
+    P_np = block_bootstrap_paths_multi(
+        aligned[1], TICKERS, 2, 10, 21, S0=V0, seed=7201)
+    provenance = price_provenance(
+        TICKERS, aligned[0], "genuine",
+        "block bootstrap of committed daily bars (AdjClose)")
+    scenarios.append((7201, P_np, provenance))
+    sigmas = (0.15, 0.25, 0.35)
+    _, _, provenance_sim = simulated_prices(TICKERS, 11, sigmas, seed=7202)
+    P_sim = np.empty((2, 11, 3))
+    for j, sigma in enumerate(sigmas):
+        P_sim[:, :, j] = simulate_gbm(2, 10, 10 / 252.0, V0, 0.02,
+                                      sigma, seed=7202 + j)
+    scenarios.append((7202, P_sim, provenance_sim))
+
+    report = multi_asset_ablation_report(
+        sampler, scenarios, n_epochs=2, batch_size=4, seed=11)
+    assert report["n_scenarios"] == 2
+    assert report["self_financing_violations"] == 0
+    assert report["oracle"]["max_terminal_diff"] <= 1e-6
+    names = [row["controller"] for row in report["controllers"]]
+    assert names == ["equal_weight", "vol_parity",
+                     "conservative_dynamic", "risk_parity",
+                     "allocation_only", "budget_only", "jointly_learned",
+                     "classic_m4_mix", "buy_and_hold"]
+    for row in report["controllers"]:
+        assert row["n_paths"] == 4
+        assert row["gross_exposure_max"] <= MULTI_CAP + TOL
+        assert np.isfinite(row["mean_terminal_wealth"])
+        assert row["mean_fees"] >= 0.0
+    for name, info in report["training"].items():
+        assert info["init_hash"] != info["trained_hash"]
+        assert info["n_epochs"] == 2
+        assert np.isfinite(info["last_objective"])
+    rq = report["research_question"]
+    assert rq["best_deterministic"] in (
+        "equal_weight", "vol_parity", "conservative_dynamic",
+        "risk_parity", "classic_m4_mix")
+    assert np.isfinite(rq["joint_minus_best_deterministic"])

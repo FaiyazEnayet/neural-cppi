@@ -32,11 +32,21 @@ from __future__ import annotations
 import numpy as np
 import torch
 
-from dhl.experiments.cppi_learned import V0
+from dhl.experiments.cppi_learned import (
+    V0,
+    _learned_weight_fn,
+    rollout,
+    seeded_policy,
+)
 from dhl.training.objectives import (
     ObjectiveConfig,
     pathwise_loss,
     protected_log_utility,
+)
+from dhl.training.regime_groups import (
+    per_group_metrics,
+    update_dro_weights,
+    worst_group_report,
 )
 
 MODES = ("worst_group", "mean", "dro")
@@ -216,3 +226,239 @@ def robust_pathwise_loss(v_terminal, path, group_index, groups,
     comp["batch_anytime_shortfall"] = float(
         batch_comp["anytime_shortfall"])
     return torch.tensor(total, dtype=torch.float64), comp
+
+
+def differentiable_robust_loss(per_path_loss, group_index, groups,
+                               mode="worst_group", dro_eta=0.1,
+                               group_weights=None):
+    """Differentiable aggregation of per-path losses across groups.
+
+    The reporting aggregation :func:`robust_objective` returns a
+    plain float, which cannot carry a gradient. This twin keeps the
+    same values and the same modes but returns a tensor: under
+    ``worst_group`` the total is the maximum of the per-group mean
+    losses (so the gradient flows only to the worst group's paths),
+    under ``mean`` the overall mean, and under ``dro`` the weighted
+    sum of group means with the given ``group_weights`` (or weights
+    recomputed from the current detached group means when none are
+    given). ``components`` carries the per-group means, the worst
+    group and its loss, the overall mean, the group weights (a dict
+    only under ``mode="dro"``, else None), and the mode.
+    """
+    if mode not in MODES:
+        raise ValueError(
+            f"unknown mode {mode!r}; expected one of {MODES}")
+    losses = _as_float_tensor(per_path_loss)
+    groups, index = _check_groups(
+        group_index, groups, len(losses))
+    means = {}
+    tensors = []
+    for g, name in enumerate(groups):
+        mask = torch.tensor(
+            [i == g for i in index], dtype=torch.bool)
+        mean_g = losses[mask].mean()
+        means[name] = float(mean_g.detach())
+        tensors.append(mean_g)
+    stacked = torch.stack(tensors)
+    worst = max(means, key=lambda g: means[g])
+    worst_value = means[worst]
+    mean_value = float(losses.mean().detach())
+    weights = None
+    if mode == "worst_group":
+        total = stacked.max()
+    elif mode == "mean":
+        total = losses.mean()
+    else:
+        if group_weights is None:
+            weights = dro_weights(means, eta=dro_eta)
+        else:
+            if set(group_weights) != set(groups):
+                raise ValueError(
+                    "group_weights must name the same groups")
+            weights = {g: float(group_weights[g]) for g in groups}
+            if any(w < 0.0 for w in weights.values()):
+                raise ValueError("group_weights must be nonnegative")
+            if sum(weights.values()) <= 0.0:
+                raise ValueError(
+                    "group_weights must sum to a positive value")
+        total = sum(weights[g] * tensors[i]
+                    for i, g in enumerate(groups))
+    components = {
+        "per_group": means,
+        "worst_group": worst,
+        "worst_group_loss": worst_value,
+        "mean_loss": mean_value,
+        "group_weights": weights,
+        "mode": mode,
+    }
+    return total, components
+
+
+def train_robust_cppi_policy(policy, group_samplers, horizon_days,
+                             n_epochs=20, batch_size=64, lr=1e-3,
+                             mode="worst_group", dro_eta=0.1,
+                             config=None, seed=7, cost_rate=0.0):
+    """Train a CPPI policy against a robust group objective.
+
+    ``group_samplers`` maps each regime group to a sampler
+    ``sampler(n, seed)`` returning ``(n, horizon_days + 1)`` price
+    paths. Every epoch draws exactly ``batch_size`` paths from
+    every group, so each adversarial regime variant is compared
+    with the same scenario counts under the same deterministic
+    controls, and the policy is optimized on the aggregated robust
+    loss (:func:`differentiable_robust_loss`) of the correctly
+    signed R2 per-path losses. Under ``mode="dro"`` the group
+    weights start uniform and are updated after each epoch with
+    :func:`update_dro_weights` from the detached group means, so
+    worse groups gain weight next round. Returns the per-epoch
+    history: total, per-group means, worst group, group weights
+    and per-group draw counts. The final holdout is never drawn
+    here: only the train groups in ``group_samplers`` are sampled.
+    """
+    if mode not in MODES:
+        raise ValueError(
+            f"unknown mode {mode!r}; expected one of {MODES}")
+    if not group_samplers:
+        raise ValueError("group_samplers must not be empty")
+    n_epochs = int(n_epochs)
+    batch_size = int(batch_size)
+    if n_epochs < 0:
+        raise ValueError(f"n_epochs must be nonnegative, got {n_epochs}")
+    if batch_size <= 0:
+        raise ValueError(f"batch_size must be positive, got {batch_size}")
+    horizon_days = int(horizon_days)
+    if horizon_days <= 0:
+        raise ValueError(
+            f"horizon_days must be positive, got {horizon_days}")
+    cfg = config if config is not None else ObjectiveConfig()
+    groups = tuple(str(g) for g in group_samplers)
+    torch.manual_seed(int(seed))
+    optimizer = torch.optim.Adam(policy.parameters(), lr=float(lr))
+    weights = {g: 1.0 / len(groups) for g in groups}
+    history = []
+    for epoch in range(n_epochs):
+        parts = []
+        group_index = []
+        for i, g in enumerate(groups):
+            s_np = np.asarray(
+                group_samplers[g](batch_size, int(seed) + epoch),
+                dtype=np.float32)
+            if s_np.ndim != 2 or s_np.shape[1] != horizon_days + 1:
+                raise ValueError(
+                    f"sampler for group {g!r} must return "
+                    f"(n, {horizon_days + 1}) price paths, got "
+                    f"{s_np.shape}")
+            if len(s_np) != batch_size:
+                raise ValueError(
+                    f"sampler for group {g!r} returned "
+                    f"{len(s_np)} paths, expected {batch_size}")
+            parts.append(torch.as_tensor(s_np, dtype=torch.float32))
+            group_index += [i] * batch_size
+        S = torch.cat(parts, dim=0)
+        V_T, path = rollout(
+            S, _learned_weight_fn(policy), return_path=True,
+            cost_rate=float(cost_rate))
+        per_path = _per_path_losses(V_T, path, cfg)
+        total, comp = differentiable_robust_loss(
+            per_path, group_index, groups, mode=mode,
+            dro_eta=dro_eta,
+            group_weights=weights if mode == "dro" else None)
+        optimizer.zero_grad()
+        total.backward()
+        torch.nn.utils.clip_grad_norm_(policy.parameters(), 1.0)
+        optimizer.step()
+        if mode == "dro":
+            weights = update_dro_weights(
+                weights, comp["per_group"], eta=dro_eta)
+        history.append({
+            "epoch": epoch + 1,
+            "total": float(total.detach()),
+            "per_group": comp["per_group"],
+            "worst_group": comp["worst_group"],
+            "worst_group_loss": comp["worst_group_loss"],
+            "mean_loss": comp["mean_loss"],
+            "group_weights": (dict(weights) if mode == "dro"
+                              else None),
+            "counts": {g: batch_size for g in groups},
+        })
+    return history
+
+
+def compare_robust_modes(policy_cls, train_samplers, test_samplers,
+                         horizon_days, modes=("mean", "worst_group",
+                                               "dro"),
+                         n_epochs=20, batch_size=64, lr=1e-3,
+                         dro_eta=0.1, config=None, seed=7,
+                         n_test=None):
+    """Compare robust training modes on one held-out regime group.
+
+    Each mode trains a fresh policy from the same seeded
+    initialization on the same train-group draws, then evaluates
+    once on the held-out test groups, which are never drawn during
+    training and never used for tuning. Training and test draws use
+    the same per-group scenario count (``batch_size`` for training,
+    ``n_test`` or ``batch_size`` for the test), and every draw is
+    seeded, so any difference between modes is the objective, not
+    the data or the initialization. Returns ``{mode: result}`` where
+    each result carries the train/test group names and counts, the
+    training history, the held-out per-group metrics, and the
+    worst-group report, labelled synthetic on every call: fixture
+    numbers support no synthetic-to-real extrapolation.
+    """
+    modes = tuple(str(m) for m in modes)
+    unknown = [m for m in modes if m not in MODES]
+    if unknown:
+        raise ValueError(f"unknown robust modes: {unknown}")
+    if not train_samplers:
+        raise ValueError("train_samplers must not be empty")
+    if not test_samplers:
+        raise ValueError("test_samplers must not be empty")
+    if set(train_samplers) & set(test_samplers):
+        raise ValueError(
+            "train and test samplers must name disjoint groups")
+    n_test = batch_size if n_test is None else int(n_test)
+    if int(n_test) <= 0:
+        raise ValueError(f"n_test must be positive, got {n_test}")
+    cfg = config if config is not None else ObjectiveConfig()
+    train_groups = tuple(str(g) for g in train_samplers)
+    test_groups = tuple(str(g) for g in test_samplers)
+    results = {}
+    for mode in modes:
+        policy = seeded_policy(policy_cls, seed=int(seed))
+        history = train_robust_cppi_policy(
+            policy, train_samplers, horizon_days,
+            n_epochs=n_epochs, batch_size=batch_size, lr=lr,
+            mode=mode, dro_eta=dro_eta, config=cfg, seed=int(seed))
+        test_parts = []
+        test_index = []
+        for i, g in enumerate(test_groups):
+            s_np = np.asarray(
+                test_samplers[g](n_test, int(seed) + 999),
+                dtype=np.float32)
+            if s_np.ndim != 2 or s_np.shape[1] != horizon_days + 1:
+                raise ValueError(
+                    f"sampler for group {g!r} must return "
+                    f"(n, {horizon_days + 1}) price paths, got "
+                    f"{s_np.shape}")
+            test_parts.append(torch.as_tensor(s_np, dtype=torch.float32))
+            test_index += [i] * len(s_np)
+        S_test = torch.cat(test_parts, dim=0)
+        with torch.no_grad():
+            V_T, path = rollout(
+                S_test, _learned_weight_fn(policy),
+                return_path=True, cost_rate=0.0)
+        metrics = per_group_metrics(
+            V_T.numpy(), path.numpy(), test_index, test_groups,
+            floor=cfg.floor)
+        report = worst_group_report(metrics)
+        results[mode] = {
+            "train_groups": train_groups,
+            "test_groups": test_groups,
+            "train_counts": {g: batch_size for g in train_groups},
+            "test_counts": {g: n_test for g in test_groups},
+            "history": history,
+            "test_per_group": metrics,
+            "test_report": report,
+            "seed": int(seed),
+        }
+    return results

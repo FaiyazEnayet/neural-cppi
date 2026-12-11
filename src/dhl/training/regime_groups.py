@@ -302,3 +302,96 @@ def worst_group_report(per_group):
         "note": "Fixture numbers only; no synthetic-to-real "
                 "extrapolation.",
     }
+
+
+def per_group_metrics(v_terminal, path, group_index, groups,
+                      floor=90.0):
+    """Per-group wealth metrics from terminal wealth and paths.
+
+    ``v_terminal`` is one terminal wealth per path and ``path`` the
+    matching wealth paths; ``group_index`` aligns each path with a
+    group in ``groups``. Returns ``{group: {"n",
+    "mean_terminal_wealth", "mean_shortfall", "breach_count"}}``
+    in the shape :func:`worst_group_report` consumes, where the
+    shortfall is the mean of ``max(floor - path minimum, 0)`` and a
+    breach is terminal wealth below the floor. Inputs are refused
+    fail-closed on any misalignment, empty group, or non-finite
+    value, so a metric can never silently drop a path.
+    """
+    v = np.asarray(v_terminal, dtype=float)
+    p = np.asarray(path, dtype=float)
+    if v.ndim != 1:
+        raise ValueError("v_terminal must be a 1-d sequence")
+    if p.ndim != 2 or len(p) != len(v):
+        raise ValueError(
+            "path must be a (batch, T) array aligned with "
+            "v_terminal")
+    if not np.all(np.isfinite(v)) or not np.all(np.isfinite(p)):
+        raise ValueError("v_terminal and path must be finite")
+    groups, index = _check_group_index(group_index, groups, len(v))
+    out = {}
+    for g, name in enumerate(groups):
+        rows = [i for i in range(len(v)) if index[i] == g]
+        wealth = v[rows]
+        short = np.maximum(float(floor) - p[rows].min(axis=1), 0.0)
+        out[name] = {
+            "n": len(rows),
+            "mean_terminal_wealth": float(wealth.mean()),
+            "mean_shortfall": float(short.mean()),
+            "breach_count": int((wealth < float(floor)).sum()),
+        }
+    return out
+
+
+def _check_group_index(group_index, groups, n_paths):
+    """Validate a group index against named groups (shared helper)."""
+    groups = tuple(str(g) for g in groups)
+    if not groups:
+        raise ValueError("groups must not be empty")
+    if len(set(groups)) != len(groups):
+        raise ValueError(f"group names must be unique: {groups}")
+    index = [int(i) for i in group_index]
+    if len(index) != n_paths:
+        raise ValueError(
+            f"group_index ({len(index)}) must align with the "
+            f"{n_paths} paths")
+    if any(i < 0 or i >= len(groups) for i in index):
+        raise ValueError("group_index holds an out-of-range group")
+    for g in range(len(groups)):
+        if g not in index:
+            raise ValueError(
+                f"group {groups[g]!r} holds no paths")
+    return groups, index
+
+
+def update_dro_weights(prev_weights, group_losses, eta=0.1):
+    """One online DRO weight update across rounds.
+
+    Each group's weight is multiplied by ``exp(eta * (loss - mean
+    loss))`` and the weights are renormalized to sum 1, so worse
+    groups gain weight next round and better groups lose it. With
+    ``eta == 0`` the weights are unchanged. This is the round-by-round
+    update; :func:`dhl.training.robust_objectives.dro_weights`
+    instead recomputes weights from scratch from one loss snapshot.
+    """
+    eta = float(eta)
+    if not eta >= 0.0:
+        raise ValueError(f"eta must be nonnegative, got {eta}")
+    if set(prev_weights) != set(group_losses):
+        raise ValueError(
+            "prev_weights and group_losses must name the same groups")
+    if not prev_weights:
+        raise ValueError("prev_weights must not be empty")
+    losses = {g: float(v) for g, v in group_losses.items()}
+    prev = {g: float(v) for g, v in prev_weights.items()}
+    if not all(np.isfinite(v) for v in losses.values()):
+        raise ValueError("group losses must be finite")
+    if any(v < 0.0 for v in prev.values()):
+        raise ValueError("prev_weights must be nonnegative")
+    if sum(prev.values()) <= 0.0:
+        raise ValueError("prev_weights must sum to a positive value")
+    mean_loss = sum(losses.values()) / len(losses)
+    raw = {g: prev[g] * float(np.exp(eta * (losses[g] - mean_loss)))
+           for g in losses}
+    total = sum(raw.values())
+    return {g: float(w / total) for g, w in raw.items()}

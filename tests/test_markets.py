@@ -1,6 +1,7 @@
 """Tests for the Monte Carlo market simulators."""
 
 import numpy as np
+import pytest
 
 from dhl.markets import simulate_gbm, simulate_heston, simulate_merton
 
@@ -101,3 +102,173 @@ def test_heston_bad_scheme_raises():
     with pytest.raises(ValueError, match="unknown Heston scheme"):
         simulate_heston(10, 5, T=1.0, S0=100.0, r=0.0, v0=0.04,
                         kappa=1.0, theta=0.04, xi=0.3, rho=0.0, scheme="milstein")
+
+
+# --- Parameter validation -------------------------------------------------
+# Impossible scenario parameters must fail loudly with a ValueError naming
+# the offending parameter, instead of silently returning NaN paths, empty
+# arrays, or plausible paths with the wrong dynamics.
+
+_GBM_BASE = dict(n_paths=8, n_steps=4, T=1.0, S0=100.0, r=0.05, sigma=0.2)
+_HESTON_BASE = dict(
+    n_paths=8, n_steps=4, T=1.0, S0=100.0, r=0.02, v0=0.04,
+    kappa=2.0, theta=0.04, xi=0.3, rho=-0.5,
+)
+_MERTON_BASE = dict(
+    n_paths=8, n_steps=4, T=1.0, S0=100.0, r=0.05, sigma=0.2,
+    lam=0.5, mu_j=-0.05, sigma_j=0.1,
+)
+_NAN = float("nan")
+_INF = float("inf")
+
+
+@pytest.mark.parametrize("param,bad", [
+    ("n_paths", 0), ("n_paths", -1), ("n_paths", True), ("n_paths", 2.5),
+    ("n_steps", 0), ("n_steps", -3), ("n_steps", False), ("n_steps", 1.5),
+    ("T", 0.0), ("T", -1.0), ("T", _NAN), ("T", _INF),
+    ("S0", 0.0), ("S0", -100.0), ("S0", _NAN), ("S0", _INF),
+    ("r", _NAN), ("r", _INF), ("r", -_INF),
+    ("sigma", -0.1), ("sigma", _NAN), ("sigma", _INF),
+])
+def test_gbm_rejects_impossible_parameters(param, bad):
+    with pytest.raises(ValueError, match=rf"\b{param}\b"):
+        simulate_gbm(**{**_GBM_BASE, param: bad}, seed=0)
+
+
+@pytest.mark.parametrize("param,bad", [
+    ("n_paths", 0), ("n_paths", -2), ("n_paths", True), ("n_paths", 2.5),
+    ("n_steps", 0), ("n_steps", -1), ("n_steps", 1.5),
+    ("T", 0.0), ("T", -1.0), ("T", _NAN), ("T", _INF),
+    ("S0", 0.0), ("S0", -100.0), ("S0", _NAN),
+    ("r", _NAN), ("r", _INF),
+    ("v0", -0.01), ("v0", _NAN), ("v0", _INF),
+    ("kappa", 0.0), ("kappa", -1.0), ("kappa", _NAN), ("kappa", _INF),
+    ("theta", -0.01), ("theta", _NAN), ("theta", _INF),
+    ("xi", -0.1), ("xi", _NAN), ("xi", _INF),
+    ("rho", 2.0), ("rho", -1.5), ("rho", _NAN), ("rho", _INF),
+])
+def test_heston_rejects_impossible_parameters(param, bad):
+    with pytest.raises(ValueError, match=rf"\b{param}\b"):
+        simulate_heston(**{**_HESTON_BASE, param: bad}, seed=0)
+
+
+@pytest.mark.parametrize("scheme", ["euler", "qe"])
+def test_heston_rejects_zero_kappa_in_both_schemes(scheme):
+    # QE divides by kappa; Euler with kappa <= 0 is not mean reversion.
+    with pytest.raises(ValueError, match=r"\bkappa\b"):
+        simulate_heston(**{**_HESTON_BASE, "kappa": 0.0}, seed=0, scheme=scheme)
+
+
+@pytest.mark.parametrize("param,bad", [
+    ("n_paths", 0), ("n_paths", -1), ("n_paths", True), ("n_paths", 2.5),
+    ("n_steps", 0), ("n_steps", -4), ("n_steps", 1.5),
+    ("T", 0.0), ("T", -1.0), ("T", _NAN), ("T", _INF),
+    ("S0", 0.0), ("S0", -100.0), ("S0", _NAN), ("S0", _INF),
+    ("r", _NAN), ("r", -_INF),
+    ("sigma", -0.2), ("sigma", _NAN), ("sigma", _INF),
+    ("lam", -0.5), ("lam", _NAN), ("lam", _INF),
+    ("mu_j", _NAN), ("mu_j", _INF), ("mu_j", -_INF),
+    ("sigma_j", -0.1), ("sigma_j", _NAN), ("sigma_j", _INF),
+])
+def test_merton_rejects_impossible_parameters(param, bad):
+    with pytest.raises(ValueError, match=rf"\b{param}\b"):
+        simulate_merton(**{**_MERTON_BASE, param: bad}, seed=0)
+
+
+# --- Legitimate edges keep working ----------------------------------------
+
+
+def test_gbm_zero_sigma_is_deterministic_growth():
+    S = simulate_gbm(16, 10, T=2.0, S0=100.0, r=0.05, sigma=0.0, seed=7)
+    assert np.all(np.isfinite(S)) and np.all(S > 0)
+    # Every path is the same deterministic curve ending at S0 * e^{rT}.
+    assert np.all(S == S[0])
+    np.testing.assert_allclose(S[:, -1], 100.0 * np.exp(0.05 * 2.0),
+                               rtol=1e-14, atol=0.0)
+
+
+def test_gbm_negative_drift_is_legitimate():
+    S = simulate_gbm(16, 10, T=1.0, S0=100.0, r=-0.03, sigma=0.2, seed=7)
+    assert np.all(np.isfinite(S)) and np.all(S > 0)
+
+
+@pytest.mark.parametrize("scheme", ["euler", "qe"])
+@pytest.mark.parametrize("rho", [-1.0, 1.0])
+def test_heston_perfect_correlation_edges(scheme, rho):
+    S, v = simulate_heston(**{**_HESTON_BASE, "rho": rho}, seed=7, scheme=scheme)
+    assert np.all(np.isfinite(S)) and np.all(S > 0)
+    assert np.all(np.isfinite(v)) and np.all(v >= 0)
+
+
+@pytest.mark.parametrize("scheme", ["euler", "qe"])
+def test_heston_zero_variance_edges(scheme):
+    # v0 = theta = 0: variance stays at zero and prices grow at r.
+    S, v = simulate_heston(
+        **{**_HESTON_BASE, "v0": 0.0, "theta": 0.0}, seed=7, scheme=scheme)
+    assert np.all(np.isfinite(S)) and np.all(S > 0)
+    assert np.all(v == 0.0)
+    np.testing.assert_allclose(S[:, -1], 100.0 * np.exp(0.02),
+                               rtol=1e-12, atol=0.0)
+
+
+@pytest.mark.parametrize("scheme", ["euler", "qe"])
+def test_heston_zero_vol_of_vol_edge(scheme):
+    S, v = simulate_heston(**{**_HESTON_BASE, "xi": 0.0}, seed=7, scheme=scheme)
+    assert np.all(np.isfinite(S)) and np.all(S > 0)
+    assert np.all(np.isfinite(v)) and np.all(v >= 0)
+
+
+def test_merton_zero_jump_intensity_edge():
+    S = simulate_merton(**{**_MERTON_BASE, "lam": 0.0}, seed=7)
+    assert np.all(np.isfinite(S)) and np.all(S > 0)
+    # With no jumps and no diffusion the path is deterministic growth.
+    S_det = simulate_merton(
+        **{**_MERTON_BASE, "lam": 0.0, "sigma": 0.0}, seed=7)
+    assert np.all(S_det == S_det[0])
+    np.testing.assert_allclose(S_det[:, -1], 100.0 * np.exp(0.05),
+                               rtol=1e-12, atol=0.0)
+
+
+# --- Seeded outputs are unchanged by validation ---------------------------
+# Terminal values pinned from the pre-validation code at seed 42; valid
+# inputs must keep producing bit-for-bit the same scenarios.
+
+
+def test_gbm_seeded_output_unchanged():
+    S = simulate_gbm(4, 3, T=1.0, S0=100.0, r=0.05, sigma=0.2, seed=42)
+    np.testing.assert_allclose(
+        S[:, -1],
+        [103.2262832046447, 78.89582949870831,
+         100.63250778658858, 113.07202057431324],
+        rtol=1e-12, atol=1e-12)
+
+
+@pytest.mark.parametrize("scheme,expected_s,expected_v", [
+    ("euler",
+     [106.12249521962514, 71.78746891751572,
+      131.53504039263683, 118.43686619502198],
+     [0.024429728952460282, 0.04388667176144028,
+      0.05895642441312025, 0.027647554217133708]),
+    ("qe",
+     [91.70378540205674, 94.30820843837537,
+      126.8504601180879, 83.45699357694558],
+     [0.01975431186279484, 0.010089921294199628,
+      0.08309119999934585, 0.06954389677786357]),
+])
+def test_heston_seeded_output_unchanged(scheme, expected_s, expected_v):
+    S, v = simulate_heston(
+        4, 3, T=1.0, S0=100.0, r=0.02, v0=0.04, kappa=2.0, theta=0.04,
+        xi=0.3, rho=-0.5, seed=42, scheme=scheme)
+    np.testing.assert_allclose(S[:, -1], expected_s, rtol=1e-12, atol=1e-12)
+    np.testing.assert_allclose(v[:, -1], expected_v, rtol=1e-12, atol=1e-12)
+
+
+def test_merton_seeded_output_unchanged():
+    S = simulate_merton(
+        4, 3, T=1.0, S0=100.0, r=0.05, sigma=0.2, lam=0.5,
+        mu_j=-0.05, sigma_j=0.1, seed=42)
+    np.testing.assert_allclose(
+        S[:, -1],
+        [119.32595491502903, 108.90471450442475,
+         102.04425973342165, 128.51124796213014],
+        rtol=1e-12, atol=1e-12)

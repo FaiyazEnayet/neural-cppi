@@ -22,6 +22,14 @@ Two discretizations are available via ``scheme``:
 
 import numpy as np
 
+from dhl.markets._validate import (
+    check_correlation,
+    check_finite,
+    check_nonnegative,
+    check_positive,
+    validate_counts,
+)
+
 _PSI_CRIT = 1.5  # Andersen's cutoff between the quadratic and exponential regimes
 
 
@@ -29,8 +37,8 @@ def _qe_variance_step(v, kappa, theta, xi, dt, rng):
     """One Andersen QE step of the CIR variance process. Always >= 0."""
     n = v.shape[0]
     exp_kd = np.exp(-kappa * dt)
-    m = theta + (v - theta) * exp_kd
-    m = np.maximum(m, 1e-12)
+    m_raw = theta + (v - theta) * exp_kd
+    m = np.maximum(m_raw, 1e-12)
     s2 = (
         v * xi**2 * exp_kd / kappa * (1.0 - exp_kd)
         + theta * xi**2 / (2.0 * kappa) * (1.0 - exp_kd) ** 2
@@ -40,7 +48,15 @@ def _qe_variance_step(v, kappa, theta, xi, dt, rng):
     v_next = np.empty(n)
     zv = rng.standard_normal(n)  # Gaussian draw used in both branches
 
-    quad = psi <= _PSI_CRIT
+    # psi == 0 (xi == 0, or v == theta == 0) is a deterministic variance
+    # step: the conditional variance is zero, so the next variance is
+    # exactly the conditional mean. The quadratic branch would divide
+    # by psi and return NaN for these legitimate edges.
+    degenerate = psi == 0.0
+    if np.any(degenerate):
+        v_next[degenerate] = np.maximum(m_raw[degenerate], 0.0)
+
+    quad = (psi <= _PSI_CRIT) & ~degenerate
     if np.any(quad):
         psi_q = psi[quad]
         b2 = 2.0 / psi_q - 1.0 + np.sqrt(2.0 / psi_q * (2.0 / psi_q - 1.0))
@@ -48,15 +64,16 @@ def _qe_variance_step(v, kappa, theta, xi, dt, rng):
         a = m[quad] / (1.0 + b2)
         v_next[quad] = a * (b + zv[quad]) ** 2
 
-    if np.any(~quad):
-        psi_e = psi[~quad]
+    expo = psi > _PSI_CRIT
+    if np.any(expo):
+        psi_e = psi[expo]
         p = (psi_e - 1.0) / (psi_e + 1.0)
-        beta = (1.0 - p) / m[~quad]
-        u = rng.random((~quad).sum())
+        beta = (1.0 - p) / m[expo]
+        u = rng.random(expo.sum())
         draw = np.where(u <= p, 0.0, np.log((1.0 - p) / (1.0 - u)) / beta)
-        v_next[~quad] = draw
+        v_next[expo] = draw
         # Fresh Gaussian for the spot's correlated shock in this branch.
-        zv[~quad] = rng.standard_normal((~quad).sum())
+        zv[expo] = rng.standard_normal(expo.sum())
 
     return v_next, zv
 
@@ -83,6 +100,15 @@ def simulate_heston(
     """
     if scheme not in ("euler", "qe"):
         raise ValueError(f"unknown Heston scheme '{scheme}'")
+    n_paths, n_steps = validate_counts(n_paths, n_steps)
+    check_positive("T", T)
+    check_positive("S0", S0)
+    check_finite("r", r)
+    check_nonnegative("v0", v0)
+    check_positive("kappa", kappa)
+    check_nonnegative("theta", theta)
+    check_nonnegative("xi", xi)
+    check_correlation("rho", rho)
     rng = np.random.default_rng(seed)
     dt = T / n_steps
     sqrt_dt = np.sqrt(dt)

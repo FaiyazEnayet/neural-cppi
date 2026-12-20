@@ -9,6 +9,13 @@ produces price paths with realistic sudden moves, nothing more.
 
 import numpy as np
 
+from dhl.markets._validate import (
+    check_finite,
+    check_nonnegative,
+    check_positive,
+    validate_counts,
+)
+
 
 def simulate_merton(
     n_paths, n_steps, T, S0, r, sigma, lam, mu_j, sigma_j, seed=None
@@ -29,6 +36,14 @@ def simulate_merton(
     -------
     S : np.ndarray, shape (n_paths, n_steps + 1)
     """
+    n_paths, n_steps = validate_counts(n_paths, n_steps)
+    check_positive("T", T)
+    check_positive("S0", S0)
+    check_finite("r", r)
+    check_nonnegative("sigma", sigma)
+    check_nonnegative("lam", lam)
+    check_finite("mu_j", mu_j)
+    check_nonnegative("sigma_j", sigma_j)
     rng = np.random.default_rng(seed)
     dt = T / n_steps
     sqrt_dt = np.sqrt(dt)

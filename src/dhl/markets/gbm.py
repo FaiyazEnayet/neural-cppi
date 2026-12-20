@@ -13,6 +13,13 @@ produces paths, nothing more.
 
 import numpy as np
 
+from dhl.markets._validate import (
+    check_finite,
+    check_nonnegative,
+    check_positive,
+    validate_counts,
+)
+
 
 def simulate_gbm(n_paths, n_steps, T, S0, r, sigma, seed=None):
     """Simulate GBM price scenarios.
@@ -36,6 +43,11 @@ def simulate_gbm(n_paths, n_steps, T, S0, r, sigma, seed=None):
     -------
     S : np.ndarray, shape (n_paths, n_steps + 1)
     """
+    n_paths, n_steps = validate_counts(n_paths, n_steps)
+    check_positive("T", T)
+    check_positive("S0", S0)
+    check_finite("r", r)
+    check_nonnegative("sigma", sigma)
     rng = np.random.default_rng(seed)
     dt = T / n_steps
     z = rng.standard_normal((n_paths, n_steps))

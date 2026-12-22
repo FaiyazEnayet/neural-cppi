@@ -28,6 +28,7 @@ import torch
 import torch.nn as nn
 
 from dhl.backtest.execution import rebalance_single as _rebalance_holding
+from dhl.markets._validate import check_finite
 from dhl.markets.real import block_bootstrap_paths, load_spy_daily, log_returns
 
 # --- experiment settings -------------------------------------------------
@@ -285,6 +286,16 @@ def rollout(S, weight_fn, floor=FLOOR, r=R, dt=DT, cost_rate=COST_RATE,
     it means the final move bankrupted a path that was solvent at
     its last trade, and no further trade feeds on it.
 
+    Non-finite values fail closed at every boundary: prices and
+    history prices must be finite and positive, the scalar parameters
+    finite, every weight the policy returns finite (an infinite
+    weight is refused, not silently clamped to the cap), and the
+    wealth the rollout produces finite. NaN slips past every plain
+    comparison (``nan <= 0`` is false), so without these checks it
+    flowed into terminal wealth and breach statistics as if real:
+    a NaN price path reported NaN mean wealth with a 0.0 breach
+    rate. Legitimate finite rollouts are unchanged.
+
     With return_ledger=True, also returns a dict of stacked tensors
     recording the ledger at every trade: per-step (dim 1) ``price``,
     ``cash_pre``, ``units_pre``, ``holding_pre``, ``wealth_pre``,
@@ -306,6 +317,19 @@ def rollout(S, weight_fn, floor=FLOOR, r=R, dt=DT, cost_rate=COST_RATE,
     """
     n, steps_p1 = S.shape
     steps = steps_p1 - 1
+    # Fail closed on non-finite inputs before any feature or trade
+    # computation: NaN prices, parameters, or history would otherwise
+    # propagate into wealth and metrics (or, for a NaN floor or
+    # history, hide behind a plausible wealth) instead of refusing.
+    for _name, _value in (
+        ("floor", floor), ("r", r), ("dt", dt),
+        ("cost_rate", cost_rate), ("cap", cap),
+    ):
+        check_finite(_name, _value)
+    if borrow_rate is not None:
+        check_finite("borrow_rate", borrow_rate)
+    if not bool((torch.isfinite(S) & (S > 0)).all()):
+        raise ValueError("rollout prices must be finite and positive")
     T = steps * dt
     device, dtype = S.device, S.dtype
     r_borrow = r if borrow_rate is None else borrow_rate
@@ -320,6 +344,10 @@ def rollout(S, weight_fn, floor=FLOOR, r=R, dt=DT, cost_rate=COST_RATE,
     # never a claim that the market was calm. The standard warm history
     # is WARM_LOOKBACK actual trading observations.
     hist = _prepare_history(history, n, device, dtype)
+    if hist is not None and not bool(
+            (torch.isfinite(hist) & (hist > 0)).all()):
+        raise ValueError(
+            "rollout history prices must be finite and positive")
     if hist is None:
         feats_full = _crash_features(S)
         n_hist = 0
@@ -343,6 +371,10 @@ def rollout(S, weight_fn, floor=FLOOR, r=R, dt=DT, cost_rate=COST_RATE,
         # refused: its negative terminal wealth is returned honestly
         # (bankruptcy at the horizon), since no further trade feeds
         # on it.
+        if not bool(torch.isfinite(V).all()):
+            raise ValueError(
+                f"rollout step {i}: non-finite pre-trade wealth; "
+                f"refusing to trade on it")
         if bool((V <= 0).any()):
             raise ValueError(
                 f"rollout step {i}: nonpositive pre-trade wealth "
@@ -353,6 +385,13 @@ def rollout(S, weight_fn, floor=FLOOR, r=R, dt=DT, cost_rate=COST_RATE,
         feats = {k: v[:, n_hist + i] for k, v in feats_full.items()}
         w = torch.as_tensor(weight_fn(i, V, tau_frac, cushion, feats),
                             device=device, dtype=dtype)
+        # Refuse before clamping: clamp would turn an infinite
+        # weight into a plausible cap weight and let a NaN weight
+        # poison wealth silently.
+        if not bool(torch.isfinite(w).all()):
+            raise ValueError(
+                f"rollout step {i}: weight_fn returned a non-finite "
+                f"weight; refusing to trade on it")
         w = torch.clamp(w, min=0.0, max=cap)
         post, fee = _rebalance_holding(V, holding, w, cost_rate)
         notional = (post - holding).abs()
@@ -382,6 +421,10 @@ def rollout(S, weight_fn, floor=FLOOR, r=R, dt=DT, cost_rate=COST_RATE,
     liq_notional = holding_T.abs()
     liq_fee = cost_rate * liq_notional
     V = wealth_pre_liq - liq_fee
+    if not bool(torch.isfinite(V).all()):
+        raise ValueError(
+            "rollout produced non-finite terminal wealth; "
+            "refusing to return it for downstream metrics")
 
     out = [V]
     if return_path:

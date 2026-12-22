@@ -8,6 +8,7 @@ import subprocess
 import sys
 
 import numpy as np
+import pytest
 import torch
 
 from dhl.experiments.cppi_learned import (
@@ -19,6 +20,7 @@ from dhl.experiments.cppi_learned import (
     CPPIPolicy,
     _vol_features,
     classic_cppi_weight,
+    evaluate,
     policy_init_hash,
     rollout,
     seeded_policy,
@@ -256,3 +258,87 @@ def test_seeded_init_deterministic_across_processes():
         assert r.returncode == 0, r.stderr[-2000:]
         return r.stdout.strip()
     assert run_once() == run_once()
+
+
+# --- Non-finite rollout inputs fail closed -------------------------------
+
+def test_rollout_rejects_nonfinite_or_nonpositive_prices():
+    # A NaN price used to flow straight through: terminal wealth came
+    # back NaN and evaluate() reported it with a 0.0 breach rate, as if
+    # nothing had breached. Impossible prices must refuse up front.
+    for bad in (float("nan"), float("inf"), 0.0, -10.0):
+        S = torch.tensor([[100.0, 101.0, bad, 102.0]])
+        with pytest.raises(
+            ValueError, match="prices must be finite and positive"
+        ):
+            rollout(S, _const_weight(0.5))
+
+
+def test_rollout_rejects_nonfinite_history_prices():
+    # Warm history only shapes features, but a NaN there silently
+    # poisoned those features while wealth stayed plausible.
+    S = torch.tensor([[100.0, 101.0, 102.0]])
+    for bad in (float("nan"), float("inf"), 0.0):
+        with pytest.raises(
+            ValueError, match="history prices must be finite and positive"
+        ):
+            rollout(S, _const_weight(0.5),
+                    history=torch.tensor([100.0, bad]))
+
+
+def test_rollout_rejects_nonfinite_weight_from_policy():
+    # NaN weights propagated to NaN wealth; an infinite weight was
+    # silently clamped to the cap and returned a plausible number.
+    # Both must refuse, including when they appear mid-rollout.
+    S = torch.tensor([[100.0, 101.0, 102.0, 103.0]])
+    for bad in (float("nan"), float("inf"), float("-inf")):
+        def fn(i, V, tau_frac, cushion, feats, bad=bad):
+            w = 0.5 if i == 0 else bad
+            return torch.full_like(V, w)
+
+        with pytest.raises(ValueError, match="non-finite weight"):
+            rollout(S, fn)
+
+
+@pytest.mark.parametrize(
+    "name", ["floor", "r", "dt", "cost_rate", "cap", "borrow_rate"])
+@pytest.mark.parametrize("bad", [float("nan"), float("inf")])
+def test_rollout_rejects_nonfinite_parameters(name, bad):
+    S = torch.tensor([[100.0, 101.0, 102.0]])
+    with pytest.raises(ValueError, match=f"{name} must be finite"):
+        rollout(S, _const_weight(0.5), **{name: bad})
+
+
+def test_rollout_rejects_nonfinite_terminal_wealth():
+    # Finite inputs can still overflow float32 on an extreme move.
+    # The result must refuse instead of returning infinite wealth
+    # for downstream metrics to average.
+    S = torch.tensor([[100.0, 3.0e38]], dtype=torch.float32)
+    with pytest.raises(ValueError, match="non-finite terminal wealth"):
+        rollout(S, _const_weight(1.5), cost_rate=0.0)
+
+
+def test_evaluate_rejects_nan_prices_instead_of_zero_breach():
+    S_np = np.array([[100.0, float("nan"), 102.0]])
+    with pytest.raises(
+        ValueError, match="prices must be finite and positive"
+    ):
+        evaluate(_const_weight(0.5), S_np)
+
+
+def test_rollout_finite_path_and_gradient_unchanged():
+    # Legitimate finite rollouts keep their exact economics, and the
+    # finiteness checks do not sever the training gradient.
+    S = torch.tensor([[100.0, 110.0, 121.0]], dtype=torch.float64)
+    base = torch.tensor(0.5, dtype=torch.float64, requires_grad=True)
+
+    def fn(i, V, tau_frac, cushion, feats):
+        return base.expand_as(V)
+
+    V_T, path = rollout(S, fn, cost_rate=0.0, r=0.0, return_path=True)
+    assert torch.isfinite(V_T).all()
+    assert torch.equal(path[:, -1], V_T)
+    V_T.sum().backward()
+    assert base.grad is not None
+    assert torch.isfinite(base.grad)
+    assert float(base.grad) != 0.0

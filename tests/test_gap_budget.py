@@ -429,7 +429,11 @@ def test_r3_ew_semivol_multiplier_ordering():
     S_flat = torch.as_tensor(gap_prices(gap=-0.05)[None, :],
                              dtype=torch.float64)
     m_flat = ew_semivol_weight_fn(S_flat).multiplier_series
-    assert bool((m_flat == 8.0).all())  # no downside measured: m_max
+    # No downside measured before the gap: m_max. Once the -5% gap
+    # enters the trailing window the multiplier de-risks below the
+    # base instead of staying pinned at the cap.
+    assert bool((m_flat[0, :31] == 8.0).all())
+    assert float(m_flat[0, 31]) < 4.0
     r = np.array([0.10 if i % 2 == 0 else -0.10 for i in range(100)])
     S_vol = torch.as_tensor(_prices_from_log_returns(r)[None, :],
                             dtype=torch.float64)
@@ -443,6 +447,35 @@ def test_r3_ew_semivol_multiplier_ordering():
                              dtype=torch.float64)
     m_vol2 = ew_semivol_weight_fn(S_vol2).multiplier_series
     assert torch.equal(m_vol[:, :80], m_vol2[:, :80])
+
+
+def test_r3_ew_semivol_uses_annualized_vol_scale():
+    # Alternating +-1% daily log returns: daily RMS vol is 0.01, so
+    # annualized vol is 0.01 * sqrt(252) = 0.1587, just above the
+    # 0.15 reference, and downside semideviation is
+    # sqrt(0.5 * 0.01**2) = 0.00707 against a 0.01 reference. The
+    # multiplier must therefore sit near
+    # 4 * (0.15 / 0.1587) * (0.01 / 0.00707) = 5.35, inside the
+    # clip range. Comparing the daily RMS against the annualized
+    # reference instead inflated the vol ratio about sixteenfold
+    # and pinned the multiplier at the 8.0 cap, which is how this
+    # comparator behaved on 97.4% of committed SPY history.
+    r = np.array([0.01 if i % 2 == 0 else -0.01 for i in range(100)])
+    S = torch.as_tensor(_prices_from_log_returns(r)[None, :],
+                        dtype=torch.float64)
+    m = ew_semivol_weight_fn(S).multiplier_series
+    expected = 4.0 * (0.15 / (0.01 * np.sqrt(252.0))) \
+        * (0.01 / np.sqrt(0.5 * 0.01 ** 2))
+    assert float(m[0, 90]) == pytest.approx(expected, rel=0.02)
+    assert float(m[0, 90]) < 8.0
+    # A violent tape (alternating +-3%) must de-risk below the base
+    # multiplier, not stay pinned at the cap.
+    r_hot = np.array([0.03 if i % 2 == 0 else -0.03
+                      for i in range(100)])
+    S_hot = torch.as_tensor(_prices_from_log_returns(r_hot)[None, :],
+                            dtype=torch.float64)
+    m_hot = ew_semivol_weight_fn(S_hot).multiplier_series
+    assert float(m_hot[0, 90]) < 4.0
 
 
 def test_r3_tail_scaled_multiplier_ordering():

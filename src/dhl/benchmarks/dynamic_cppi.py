@@ -212,7 +212,14 @@ def _ew_vol_tensor(lr, halflife, ref_vol):
 
     ``ew[:, i]`` uses returns strictly before ``i`` with halflife
     decay; with no history yet (``i == 0``) it is ``ref_vol``, the
-    neutral value that leaves the base multiplier unchanged.
+    neutral value that leaves the base multiplier unchanged. The
+    estimate is annualized (daily RMS times ``sqrt(252)``), the same
+    scale as ``ref_vol`` and as the realized-vol feature the other
+    vol-scaled rules consume: comparing a daily RMS near 0.01
+    against an annualized reference of 0.15 inflated the ratio
+    roughly sixteenfold and pinned the multiplier at its cap on
+    almost every real market day, so the comparator never actually
+    de-risked.
     """
     n_paths, L = lr.shape
     ew = np.empty((n_paths, L), dtype=float)
@@ -223,7 +230,7 @@ def _ew_vol_tensor(lr, halflife, ref_vol):
             ew[:, i] = float(ref_vol)
         else:
             w = decay ** np.arange(i - 1, -1, -1)
-            ew[:, i] = np.sqrt(
+            ew[:, i] = math.sqrt(252.0) * np.sqrt(
                 (r2[:, :i] * w).sum(axis=1) / w.sum())
     return torch.as_tensor(ew, dtype=torch.float64)
 
@@ -236,7 +243,9 @@ def ew_semivol_weight_fn(S, m_base=4.0, halflife=DEFAULT_HALFLIFE,
     """Comparator: EW volatility plus downside semivol multiplier.
 
     ``m_t = clip(m_base * (ref_vol / ew_vol_t)
-    * (ref_semi / (semi_t + eps)), m_min, m_max)``. Both ratios are 1
+    * (ref_semi / (semi_t + eps)), m_min, m_max)``. ``ew_vol_t`` and
+    ``ref_vol`` are annualized volatilities; ``semi_t`` and
+    ``ref_semi`` are daily downside semideviations. Both ratios are 1
     at their reference levels, so the rule equals the base multiplier
     in a reference regime, de-risks when either trailing vol or
     trailing downside semideviation runs hot, and levers up (to

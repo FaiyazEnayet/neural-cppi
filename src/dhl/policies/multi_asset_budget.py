@@ -504,9 +504,23 @@ def multi_asset_budget_weight_fn(allocation_fn, multiplier=4.0,
     Returns a function with the ``rollout_multi`` weight-function
     signature ``fn(i, V, tau_frac, cushion, vols_i, trail_i,
     floor_t)``.
+
+    The budget is set from the floor in force at the step,
+    ``floor_t``, exactly as the classic fixed-mix comparator does:
+    under a ratcheting drawdown floor the cushion is measured
+    against the ratcheted floor, not the fixed starting floor.
+    Measuring it against the fixed floor instead deployed up to
+    ten times the intended budget after a rally (wealth 110, floor
+    ratcheted to 108: a 0.727 risky budget where the cushion
+    allows 0.073), so the allocation could breach the very floor
+    the rollout was scoring it against. ``floor`` remains the
+    fallback for direct calls that pass no ``floor_t``; in fixed
+    mode ``rollout_multi`` passes ``floor_t`` equal to its floor,
+    so fixed-floor results are unchanged.
     """
 
     def fn(i, V, tau_frac, cushion, vols_i, trail_i, floor_t):
+        eff_floor = floor if floor_t is None else floor_t
         p = validate_allocation(
             allocation_fn(i, V, vols_i, trail_i, floor_t))
         if fraction_fn is not None:
@@ -530,11 +544,11 @@ def multi_asset_budget_weight_fn(allocation_fn, multiplier=4.0,
                  for tr in tail_risk], dtype=V.dtype, device=V.device)
             # Per-path multiplier: the budget is
             # min(cap, m_t * cushion / V) with m_t per path.
-            cushion = torch.clamp(V - floor, min=0.0)
+            cushion = torch.clamp(V - eff_floor, min=0.0)
             B = torch.clamp(m_t * cushion / V.clamp_min(1e-8),
                             max=cap)
         else:
-            B = multi_asset_budget(V, floor=floor,
+            B = multi_asset_budget(V, floor=eff_floor,
                                    multiplier=multiplier, cap=cap)
         w = torch.zeros(V.shape[0], p.shape[1] + 1,
                         device=V.device, dtype=V.dtype)

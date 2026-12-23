@@ -362,6 +362,67 @@ def test_stage3_neural_cppi_7_part_1_budget_matches_classic_at_full():
                                     cap=1.0)) == 0.0
 
 
+def test_budget_weight_fn_uses_ratcheting_floor_in_force():
+    # Wealth 110 with the drawdown floor ratcheted to 108 (peak
+    # 120): the cushion is 2, so the m=4 budget is 4*2/110 = 0.0727
+    # of wealth in risky assets. Measuring the cushion against the
+    # fixed starting floor of 90 deployed 4*20/110 = 0.727 instead,
+    # ten times the budget the floor in force allows, while the
+    # classic fixed-mix comparator on the same state deployed
+    # 0.0727. The budget weight function must agree with the
+    # comparator on total risky exposure.
+    V = torch.tensor([110.0])
+    vols = torch.full((1, 3), 0.15)
+    trail = torch.zeros(1, 3)
+    floor_t = torch.tensor([108.0])
+    cushion = torch.tensor([2.0 / 110.0])
+    w = multi_asset_budget_weight_fn(
+        equal_weight_allocator(3), multiplier=4.0, floor=FLOOR,
+        cap=1.0)(0, V, 1.0, cushion, vols, trail, floor_t)
+    w_classic = classic_fixed_mix_weight_fn(
+        multiplier=4.0, cap=1.0)(0, V, 1.0, cushion, vols, trail,
+                                 floor_t)
+    assert float(w[:, :-1].sum()) == pytest.approx(4.0 * 2.0 / 110.0)
+    assert float(w[:, :-1].sum()) == pytest.approx(
+        float(w_classic[:, :-1].sum()))
+    # The tail-limited branch measures the same cushion.
+    w_tail = multi_asset_budget_weight_fn(
+        equal_weight_allocator(3), multiplier=4.0, floor=FLOOR,
+        cap=1.0, tail_limit=1.0)(0, V, 1.0, cushion, vols, trail,
+                                 floor_t)
+    assert float(w_tail[:, :-1].sum()) == pytest.approx(
+        4.0 * 2.0 / 110.0)
+    # Fixed mode is unchanged: floor_t equal to the fixed floor
+    # reproduces the fixed-floor budget exactly.
+    w_fixed = multi_asset_budget_weight_fn(
+        equal_weight_allocator(3), multiplier=4.0, floor=FLOOR,
+        cap=1.0)(0, V, 1.0, cushion, vols, trail,
+                 torch.tensor([FLOOR]))
+    assert float(w_fixed[:, :-1].sum()) == pytest.approx(
+        float(multi_asset_budget(V, floor=FLOOR, multiplier=4.0,
+                                 cap=1.0)))
+
+
+def test_budget_rollout_respects_drawdown_floor_after_rally():
+    # End to end: prices rally 30% then fall 20% in one step. Under
+    # the ratcheting floor the budget de-risks as wealth approaches
+    # the ratcheted floor, so the fall stays above it; the
+    # fixed-floor budget held roughly double the risky exposure at
+    # the peak and finished below the ratcheted floor.
+    steps = 12
+    P = np.full((1, steps + 1, 3), 100.0)
+    P[0, 1:11, :] = np.linspace(103.0, 130.0, 10)[:, None]
+    P[0, 11, :] = 130.0 * 0.80
+    P[0, 12, :] = 130.0 * 0.80
+    fn = multi_asset_budget_weight_fn(
+        equal_weight_allocator(3), multiplier=4.0, floor=FLOOR,
+        cap=1.0)
+    V_T, W, F = rollout_multi(
+        torch.as_tensor(P, dtype=torch.float32), fn,
+        floor_mode="drawdown", return_path=True)
+    assert float(W[0, -1]) >= float(F[0, -1]) - 1e-4
+
+
 def test_stage3_neural_cppi_7_part_1_tail_adjustment_scales_down():
     assert tail_adjusted_multiplier(4.0, 0.10, 0.20) == 4.0
     assert tail_adjusted_multiplier(4.0, 0.20, 0.20) == 4.0

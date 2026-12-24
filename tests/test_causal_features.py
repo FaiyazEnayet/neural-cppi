@@ -1,7 +1,7 @@
 """Stage 3 neural-cppi P0-D: valid historical prehistory for every feature.
 
 A rollout supplied only the trade-window price path starts its features
-cold: the first trade sees all-zero crash features even if the market
+cold: the first trade sees neutral crash features even if the market
 just crashed before the window. The fix separates feature-history context
 from the capital/return/trading interval: 60 actual pre-window
 observations are prepended to the feature computation only, while wealth
@@ -93,10 +93,12 @@ def test_stage3_neural_cppi_0_first_trade_nonzero_with_real_history():
     lr = np.diff(np.log(full))
     vol0 = lr[WARM_LOOKBACK - 21:WARM_LOOKBACK].std(ddof=0) * math.sqrt(252.0)
     assert feats0["vol"][0].item() == pytest.approx(vol0, rel=1e-9)
-    # Cold start is a reset, not a claim of calm: all-zero first features.
+    # Cold start is a reset, not a claim of calm: neutral first
+    # features (vol_ratio 1, the rest 0) until vol is estimable.
     feats0_cold = rec_cold.seen[0][2]
     for name in feats0_cold:
-        assert feats0_cold[name][0].item() == 0.0
+        expected = 1.0 if name == "vol_ratio" else 0.0
+        assert feats0_cold[name][0].item() == expected
 
 
 def test_stage3_neural_cppi_0_prehistory_change_never_creates_prewindow_pnl():

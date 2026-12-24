@@ -172,6 +172,18 @@ def _crash_features(S):
     - ``panic_z``: 5d cumulative log return divided by 60d vol scaled
       to 5d. Negative tail z-score of the recent move; large negative
       values mean "this drop is extreme even for current vol".
+
+    Cold start: until at least two returns are visible the 60d vol
+    estimate does not exist, and a zero-dispersion history (flat or
+    perfectly steady prices) never produces one. In both cases
+    ``vol_ratio`` and ``panic_z`` read neutral (1 and 0, the values
+    the dashboard and risk-budget callers already use for "no
+    signal") rather than 0 and a clamp-saturated z-score. While
+    fewer than five returns are visible the panic numerator, a sum
+    of only those returns, is weighted by the fraction of the 5d
+    window observed, reaching full weight once five returns exist;
+    from five returns on, both features are exactly the formulas
+    above.
     """
     n, steps_p1 = S.shape
     steps = steps_p1 - 1
@@ -192,9 +204,19 @@ def _crash_features(S):
         w60 = lr[:, j60:i]
         v5 = w5.std(dim=1, unbiased=False) * sqrt252 if w5.shape[1] > 1 else torch.zeros(n, device=S.device, dtype=S.dtype)
         v60 = w60.std(dim=1, unbiased=False) * sqrt252 if w60.shape[1] > 1 else torch.zeros(n, device=S.device, dtype=S.dtype)
-        vol_ratio[:, i] = v5 / v60.clamp_min(1e-8)
-        # clamp explosive ratios from tiny denominators on flat history
-        vol_ratio[:, i] = torch.clamp(vol_ratio[:, i], max=10.0)
+        # The 60d vol is only estimable from two or more returns
+        # whose dispersion is real, not rounding noise on a flat or
+        # perfectly steady history (daily std below 1e-4 of the mean
+        # absolute return). Before that there is no denominator:
+        # read neutral instead of dividing by the 1e-8 floor, which
+        # saturated panic_z at the clamp on any nonzero first
+        # return and set vol_ratio to 0, the opposite of neutral.
+        mean_abs = w60.abs().mean(dim=1) if w60.shape[1] > 0 \
+            else torch.zeros(n, device=S.device, dtype=S.dtype)
+        estimable = (v60 / sqrt252) > 1e-4 * mean_abs.clamp_min(1e-12)
+        ratio = torch.clamp(v5 / v60.clamp_min(1e-8), max=10.0)
+        vol_ratio[:, i] = torch.where(
+            estimable, ratio, torch.ones_like(ratio))
 
         # --- drawdown: trailing 60d peak-to-trough on price level ---
         k0 = max(0, i + 1 - 60)
@@ -205,8 +227,14 @@ def _crash_features(S):
         # --- panic_z: 5d return z-scored by 60d vol ---
         r5 = lr[:, j5:i].sum(dim=1) if w5.shape[1] > 0 else torch.zeros(n, device=S.device, dtype=S.dtype)
         denom = v60 * math.sqrt(5.0 / 252.0)
-        panic_z[:, i] = r5 / denom.clamp_min(1e-8)
-        panic_z[:, i] = torch.clamp(panic_z[:, i], min=-10.0, max=10.0)
+        # Weight the partial-window sum by the fraction of the 5d
+        # window observed, so two returns of evidence cannot read
+        # as a full 5d move; full weight from five returns on.
+        observed = min(w5.shape[1], 5) / 5.0
+        z = torch.clamp(observed * r5 / denom.clamp_min(1e-8),
+                        min=-10.0, max=10.0)
+        panic_z[:, i] = torch.where(
+            estimable, z, torch.zeros_like(z))
 
     return {
         "vol": vols,
@@ -218,7 +246,7 @@ def _crash_features(S):
 
 def describe_protocol(history):
     """Name the feature-context protocol: warm when pre-window prices
-    are supplied, cold when features start from zero.
+    are supplied, cold when features start neutral with no context.
 
     Warm and cold are separate benchmark versions: results keyed by one
     must never be mixed with the other, because their first-trade
@@ -339,9 +367,11 @@ def rollout(S, weight_fn, floor=FLOOR, r=R, dt=DT, cost_rate=COST_RATE,
     # With history, features are computed on [history, S] and sliced to
     # the window steps, so the first trade sees real pre-window state;
     # wealth still starts at V0, holdings at zero, and charges at t0.
-    # Without history (cold), features start at zero: that is the reset
-    # semantics for a spliced block with no valid preceding context,
-    # never a claim that the market was calm. The standard warm history
+    # Without history (cold), features start neutral (vol and
+    # drawdown 0, vol_ratio 1, panic_z 0) until enough returns are
+    # visible to estimate them: that is the reset semantics for a
+    # spliced block with no valid preceding context, never a claim
+    # that the market was calm. The standard warm history
     # is WARM_LOOKBACK actual trading observations.
     hist = _prepare_history(history, n, device, dtype)
     if hist is not None and not bool(

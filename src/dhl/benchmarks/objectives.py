@@ -23,7 +23,7 @@ identical seeds give identical paths and histories across cells and
 the warm/cold distinction can never leak across cells. The protocol
 is recorded on every result; warm and cold runs are separate
 benchmark versions and are never mixed under one name. (This runner
-only runs the warm protocol: cold features start from zero, which is
+only runs the warm protocol: cold features start neutral, which is
 the reset semantics for a spliced block, not a training protocol.)
 
 Evaluation is on held-out block-bootstrap paths (test seed 999) from

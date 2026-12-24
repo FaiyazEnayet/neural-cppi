@@ -10,6 +10,7 @@ don't move.
 import math
 
 import numpy as np
+import pytest
 import torch
 
 from dhl.experiments.cppi_learned import (
@@ -236,3 +237,68 @@ def test_vix_lagged_has_no_lookahead():
     # And lagged[i] != same-day VIX close (unless coincidentally equal,
     # so check the dates differ by construction on a volatile day).
     assert abs(lagged[2] - vix_by_date[spy["dates"][1]]) < 1e-9
+
+
+def _prices_from_returns(rets):
+    rets = np.asarray(rets, dtype=float)
+    if rets.ndim == 1:
+        rets = rets[np.newaxis, :]
+    S = np.concatenate(
+        [np.full((rets.shape[0], 1), 100.0),
+         100.0 * np.exp(np.cumsum(rets, axis=1))], axis=1)
+    return torch.as_tensor(S, dtype=torch.float64)
+
+
+def test_crash_features_neutral_until_vol_estimable():
+    # At steps 0 and 1 fewer than two returns are visible, so the
+    # 60d vol estimate does not exist yet. The features must read
+    # neutral (vol_ratio 1, panic_z 0) instead of vol_ratio 0 and a
+    # panic_z saturated at the +/-10 clamp by the 1e-8 denominator
+    # floor, which fired on any nonzero first return, however tiny.
+    for first in (0.0001, 0.001, -0.002, 0.01, -0.05):
+        feats = _crash_features(_prices_from_returns(
+            [first, 0.001, -0.001, 0.002, -0.001, 0.001, 0.0005]))
+        assert feats["vol_ratio"][0, 0] == 1.0
+        assert feats["vol_ratio"][0, 1] == 1.0
+        assert feats["panic_z"][0, 0] == 0.0
+        assert feats["panic_z"][0, 1] == 0.0
+
+
+def test_crash_features_no_step1_saturation_across_paths():
+    rng = np.random.default_rng(0)
+    rets = rng.normal(0.0, 0.01, size=(500, 30))
+    feats = _crash_features(_prices_from_returns(rets))
+    assert bool((feats["panic_z"][:, 1] == 0.0).all())
+    assert bool((feats["vol_ratio"][:, 1] == 1.0).all())
+    assert bool((feats["vol_ratio"][:, 0] == 1.0).all())
+
+
+def test_crash_features_partial_window_panic_scaled():
+    # With k < 5 returns visible the panic numerator is the sum of
+    # only k returns, so it is weighted by k/5: partial evidence
+    # reads proportionally weaker, reaching full weight at k = 5.
+    rets = np.array([0.01, -0.004, 0.006, -0.002, 0.003, -0.001,
+                     0.002, -0.003])
+    feats = _crash_features(_prices_from_returns(rets))
+    for step in (2, 3, 4, 5, 6):
+        k = min(step, 5)
+        window60 = rets[max(0, step - 60):step]
+        v60 = window60.std() * math.sqrt(252.0)
+        r_partial = rets[step - k:step].sum()
+        expected = (k / 5.0) * r_partial / (v60 * math.sqrt(5.0 / 252.0))
+        expected = max(-10.0, min(10.0, expected))
+        assert float(feats["panic_z"][0, step]) == pytest.approx(
+            expected, rel=1e-9), step
+
+
+def test_crash_features_zero_vol_history_is_neutral():
+    # A perfectly steady drift has zero return dispersion, so the
+    # vol estimate is zero and the z-score denominator does not
+    # exist. That must read neutral, not as a saturated panic, and
+    # flat prices likewise give vol_ratio 1 rather than 0.
+    steady = _crash_features(_prices_from_returns([0.01] * 30))
+    assert bool((steady["panic_z"] == 0.0).all())
+    assert bool((steady["vol_ratio"] == 1.0).all())
+    flat = _crash_features(_prices_from_returns([0.0] * 30))
+    assert bool((flat["panic_z"] == 0.0).all())
+    assert bool((flat["vol_ratio"] == 1.0).all())

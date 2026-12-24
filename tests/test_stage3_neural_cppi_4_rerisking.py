@@ -16,6 +16,7 @@ import torch
 from dhl.benchmarks.hysteresis_cppi import (
     FIXTURES,
     attribute_rerisk_events,
+    classic_cppi_fn,
     compare_rerisking,
     false_recovery_prices,
     hysteresis_cppi_weight_fn,
@@ -26,7 +27,7 @@ from dhl.benchmarks.hysteresis_cppi import (
     renewed_crash_prices,
     run_r4,
 )
-from dhl.experiments.cppi_learned import rollout
+from dhl.experiments.cppi_learned import V0, rollout
 from dhl.policies.regime_state import (
     CRISIS,
     RECOVERY,
@@ -296,3 +297,50 @@ def test_stage3_neural_cppi_4_rerisking_run_r4_report():
     assert false_cell["level_trigger_premature_cost"] is not None
     assert false_cell["premature_rerisk_cost"] < \
         false_cell["level_trigger_premature_cost"]
+
+
+def test_rerisking_metrics_measured_against_caller_floor():
+    # compare_rerisking(floor=...) trades every arm against the
+    # caller's floor, so shortfall and breaches must be measured
+    # against that same floor, not the module-global default. At
+    # floor 80 the classic arm ends near 81.5, above the floor in
+    # force: zero shortfall and no breach, where measuring against
+    # the default 90 reported an 8.54 shortfall and a breach.
+    for floor in (80.0, 90.0, 95.0):
+        result = compare_rerisking(
+            false_recovery_prices(), floor=floor,
+            fixture_kind="false_recovery")
+        for arm in result["arms"].values():
+            term = arm["mean_terminal_wealth"]
+            assert arm["mean_terminal_shortfall"] == pytest.approx(
+                max(floor - term, 0.0), abs=1e-9), floor
+            assert arm["breach_count_terminal"] == int(term < floor), floor
+    low = compare_rerisking(false_recovery_prices(), floor=80.0,
+                            fixture_kind="false_recovery")
+    assert low["arms"]["classic"]["mean_terminal_wealth"] > 80.0
+    assert low["arms"]["classic"]["mean_terminal_shortfall"] == 0.0
+    assert low["arms"]["classic"]["breach_count_terminal"] == 0
+
+
+def test_rerisking_drawdown_fraction_and_turnover_normalized():
+    # Same units as the sibling benchmark tables: max drawdown as a
+    # peak-relative fraction (dynamic_cppi/comparators convention)
+    # and turnover as traded notional per unit of initial wealth,
+    # not raw dollars that scale with the wealth level.
+    prices = false_recovery_prices()
+    result = compare_rerisking(prices, fixture_kind="false_recovery")
+    for arm in result["arms"].values():
+        assert 0.0 <= arm["mean_max_drawdown"] < 1.0
+    S = torch.as_tensor(prices, dtype=torch.float64).unsqueeze(0)
+    _V_T, path, ledger = rollout(
+        S, classic_cppi_fn(), return_path=True, return_ledger=True)
+    row = path[0].detach().cpu().numpy()
+    peak = np.maximum.accumulate(row)
+    expected_dd = float(((peak - row) / np.maximum(peak, 1e-12)).max())
+    classic = result["arms"]["classic"]
+    assert classic["mean_max_drawdown"] == pytest.approx(
+        expected_dd, rel=1e-9)
+    traded = float(ledger["notional"].sum()
+                   + ledger["liquidation_notional"].sum())
+    assert classic["mean_turnover"] == pytest.approx(
+        traded / V0, rel=1e-9)

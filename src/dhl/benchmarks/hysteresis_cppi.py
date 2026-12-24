@@ -34,6 +34,7 @@ from dhl.experiments.cppi_learned import (
     CAP,
     COST_RATE,
     FLOOR,
+    V0,
     classic_cppi_weight,
     rollout,
 )
@@ -224,25 +225,36 @@ def classic_cppi_fn(multiplier=4.0, floor=FLOOR, cap=CAP):
 # --- metrics and attribution ------------------------------------------------------
 
 
-def _arm_metrics(V_T, path, ledger):
+def _arm_metrics(V_T, path, ledger, floor=FLOOR):
+    """One arm's metrics, measured against the floor in force.
+
+    ``floor`` is the caller's floor, the same one the rollout
+    traded against: shortfall and breaches are read against it,
+    never against the module default when a caller overrode it.
+    Units match the sibling benchmark tables (``dynamic_cppi`` and
+    the comparator ladder): max drawdown is the peak-relative
+    fraction, and turnover is traded notional per unit of initial
+    wealth, so neither scales with the wealth level.
+    """
     V_T = V_T.detach()
     path = path.detach()
-    shortfall = torch.clamp(FLOOR - V_T, min=0.0)
+    shortfall = torch.clamp(floor - V_T, min=0.0)
     max_dd = []
     for row in path.detach().cpu().numpy():
         peak = row[0]
         worst = 0.0
         for v in row:
             peak = max(peak, v)
-            worst = max(worst, peak - v)
+            worst = max(worst, (peak - v) / max(peak, 1e-12))
         max_dd.append(worst)
     notional = ledger["notional"].detach()
     turnover = float(
-        (notional.sum(dim=1) + ledger["liquidation_notional"]).mean())
+        ((notional.sum(dim=1) + ledger["liquidation_notional"])
+         / V0).mean())
     return {
         "mean_terminal_wealth": float(V_T.mean()),
         "mean_terminal_shortfall": float(shortfall.mean()),
-        "breach_count_terminal": int((V_T < FLOOR).sum()),
+        "breach_count_terminal": int((V_T < floor).sum()),
         "mean_max_drawdown": float(np.mean(max_dd)),
         "mean_turnover": turnover,
         "mean_fees": float(ledger["cum_fees"].mean()),
@@ -396,12 +408,12 @@ def compare_rerisking(price_paths, machine_kwargs=None,
     V_h, path_h, led_h = run(hysteresis_cppi_weight_fn(
         machine, S, multiplier=multiplier, floor=floor, cap=cap,
         cost_rate=cost_rate))
-    arms["hysteresis"] = _arm_metrics(V_h, path_h, led_h)
+    arms["hysteresis"] = _arm_metrics(V_h, path_h, led_h, floor=floor)
     V_c, path_c, led_c = run(classic_cppi_fn(
         multiplier=multiplier, floor=floor, cap=cap))
-    arms["classic"] = _arm_metrics(V_c, path_c, led_c)
+    arms["classic"] = _arm_metrics(V_c, path_c, led_c, floor=floor)
     V_l, path_l, led_l = run(level_fn)
-    arms["level_trigger"] = _arm_metrics(V_l, path_l, led_l)
+    arms["level_trigger"] = _arm_metrics(V_l, path_l, led_l, floor=floor)
     _V_d, _path_d, led_d = run(hysteresis_cppi_weight_fn(
         machine_derisked, S, multiplier=multiplier, floor=floor,
         cap=cap, cost_rate=cost_rate))

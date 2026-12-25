@@ -16,9 +16,7 @@
   <a href="#run-locally"><img src="https://img.shields.io/badge/Run-Locally-1a1b1e?style=for-the-badge&labelColor=111215" alt="Run Locally"></a>
 </p>
 
-A research implementation of neural portfolio insurance, comparing learned allocation policies with classical CPPI under floor constraints, transaction costs, and held-out market regimes. It evaluates terminal wealth, floor breaches, drawdowns, and post-crash recovery across block-bootstrapped scenarios and historical stress windows.
-
-Neural-CPPI grows a portfolio while protecting a chosen safety floor, shifting between assets and cash without derivatives.
+A research implementation of neural portfolio insurance, comparing learned allocation policies with classical CPPI under floor constraints, transaction costs, and held-out market regimes. It evaluates terminal wealth, floor breaches, drawdowns, and post-crash recovery across block-bootstrapped scenarios and historical stress windows. It grows a portfolio while protecting a chosen safety floor, shifting between assets and cash.
 
 
 <p align="center"><a href="https://faiyazenayet.github.io/neural-cppi/docs/dashboard.html"><img src="docs/demo.gif?v=showcase-20261017b" alt="Neural-CPPI demo"></a></p>
@@ -62,7 +60,7 @@ python scripts/make_dashboard.py
 
 ## Technical design
 
-The single-asset policy uses time remaining, cushion and volatility to choose risky exposure. The multi-asset version uses long-only portfolio weights and a drawdown-sensitive floor. A safety layer can cap total risky exposure while the learned policy chooses the asset mix. Each experimental variant is reported on its own terms, so every result traces to a specific policy and floor design.
+The single-asset policy uses time remaining, cushion and volatility to choose risky exposure. The multi-asset version uses long-only portfolio weights and a drawdown-sensitive floor. Allocation is across assets and cash only, with no derivatives. A safety layer can cap total risky exposure while the learned policy chooses the asset mix. Each experimental variant is reported on its own terms, so every result traces to a specific policy and floor design.
 
 ```mermaid
 flowchart LR

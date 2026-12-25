@@ -16,6 +16,8 @@
   <a href="#run-locally"><img src="https://img.shields.io/badge/Run-Locally-1a1b1e?style=for-the-badge&labelColor=111215" alt="Run Locally"></a>
 </p>
 
+**In plain English:** neural-cppi's goal is to grow a portfolio while protecting a chosen safety floor, shifting between assets and cash without derivatives.
+
 A research implementation of neural portfolio insurance. It compares learned allocation policies with classical CPPI and makes the trade between terminal wealth and floor protection inspectable.
 
 

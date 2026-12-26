@@ -11,6 +11,9 @@ runs/cppi/*
 runs/cppi_multi/*
 !runs/cppi_multi/metrics.json
 !runs/cppi_multi/drawdown_63d.json
+!runs/cost_frontier/
+runs/cost_frontier/*
+!runs/cost_frontier/metrics.json
 *.ipynb_checkpoints/
 .DS_Store
 .pytest_cache/

@@ -19,6 +19,23 @@ from dhl.markets.real import (
     load_ticker_daily,
     log_returns,
 )
+# The bring-your-own returns names load lazily so that running
+# ``python -m dhl.markets.user_returns`` does not import the module
+# twice through this package first.
+_USER_RETURNS_NAMES = {
+    "ReturnsCsvError",
+    "UserReturns",
+    "load_user_returns_csv",
+    "user_bootstrap_paths",
+}
+
+
+def __getattr__(name):
+    if name in _USER_RETURNS_NAMES:
+        from dhl.markets import user_returns
+
+        return getattr(user_returns, name)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 __all__ = [
     "simulate_gbm",
@@ -31,4 +48,8 @@ __all__ = [
     "load_spy_daily",
     "load_ticker_daily",
     "log_returns",
+    "ReturnsCsvError",
+    "UserReturns",
+    "load_user_returns_csv",
+    "user_bootstrap_paths",
 ]

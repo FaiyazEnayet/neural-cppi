@@ -121,6 +121,25 @@ Four candidate improvements, multi-horizon training, an anytime shortfall penalt
 The complete study is retained as a private report. Its record is fixed by SHA-256 `760c45fde1f557b4b257fb39f85761e1af6f81cfa0c04d92a99df3dcc6ca303a`. This section publishes summary results and aggregate charts only.
 
 
+## Bring your own returns
+
+Anyone can run the same block-bootstrap scenario generation on their own return history instead of the committed market data. The file is a CSV with exactly two columns, `date` and `return`, one row per day, oldest first:
+
+```csv
+date,return
+2024-01-02,0.0123
+2024-01-03,-0.0041
+```
+
+Returns are decimal simple returns, so 0.0123 means up 1.23 percent that day. Loading is strict on purpose: dates must be ISO `YYYY-MM-DD`, unique and sorted, and every return must be a finite plain decimal greater than -1. A bad row fails at load time with its line number instead of quietly distorting the paths. `data/example_user_returns.csv` is a small illustrative example in the right format. It is not market data and no published result uses it.
+
+```sh
+python -m dhl.markets.user_returns data/example_user_returns.csv
+python -m dhl.markets.user_returns my_returns.csv --paths 2000 --horizon 63 --seed 7
+```
+
+The first command validates the file and prints a summary. The second also block-bootstraps price paths from it through the same generator the committed history uses and prints terminal wealth percentiles for a fully invested position starting at 100. In code, `load_user_returns_csv` returns the validated series and `user_bootstrap_paths` turns it into paths. Allocation stays across the asset and cash only, with no derivatives.
+
 ## Code and data
 
 `src/dhl/` contains the policies, market samplers, risk calculations and experiments. `data/` contains the committed daily market observations. `scripts/make_dashboard.py` builds the HTML output.

@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+message: "If you use Neural-CPPI in your research, please cite it using the metadata below."
+title: Neural-CPPI
+abstract: >-
+  Neural-CPPI compares learned allocation policies with classical CPPI
+  for portfolio insurance under floor constraints and transaction costs,
+  evaluating terminal wealth, floor breaches, drawdowns, and post-crash
+  recovery across block-bootstrapped scenarios and historical stress
+  windows.
+type: software
+authors:
+  - given-names: Faiyaz
+    family-names: Hossain
+    alias: FaiyazEnayet
+repository-code: "https://github.com/FaiyazEnayet/neural-cppi"
+license: MIT
+version: 1.5.0
+date-released: 2026-12-11
+keywords:
+  - portfolio insurance
+  - CPPI
+  - neural allocation
+  - transaction costs
+  - block bootstrap
+  - drawdown

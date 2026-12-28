@@ -67,3 +67,13 @@ def check_correlation(name, value):
     _finite_value(name, value)
     if value < -1.0 or value > 1.0:
         raise ValueError(f"{name} must be in [-1, 1], got {value!r}")
+
+
+def validate_positive_int(name, value):
+    """Return ``value`` as a plain positive int, or raise naming it."""
+    if (isinstance(value, bool)
+            or not isinstance(value, numbers.Integral)
+            or value <= 0):
+        raise ValueError(
+            f"{name} must be a positive integer, got {value!r}")
+    return int(value)

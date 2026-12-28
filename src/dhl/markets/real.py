@@ -20,6 +20,12 @@ import urllib.request
 
 import numpy as np
 
+from dhl.markets._validate import (
+    check_positive,
+    validate_counts,
+    validate_positive_int,
+)
+
 YAHOO_CHART_URL = (
     "https://query1.finance.yahoo.com/v8/finance/chart/SPY"
     "?period1=1420070400&period2=9999999999&interval=1d"
@@ -170,9 +176,31 @@ def _load_parts(files):
                 cols["close"].append(float(row["Close"]))
                 cols["adjclose"].append(float(row["AdjClose"]))
                 cols["volume"].append(float(row["Volume"]))
+    if not dates:
+        raise ValueError("committed daily parts hold no rows")
+    if dates != sorted(dates) or len(set(dates)) != len(dates):
+        raise ValueError(
+            "committed daily parts must hold strictly increasing, "
+            "unique dates; overlapping or shuffled parts would "
+            "silently duplicate or reorder history")
     out = {"dates": dates}
-    out.update({k: np.asarray(v) for k, v in cols.items()})
+    for k, v in cols.items():
+        arr = np.asarray(v, dtype=float)
+        if not np.all(np.isfinite(arr)):
+            raise ValueError(f"committed daily column {k} is not finite")
+        out[k] = arr
+    if not np.all(out["adjclose"] > 0):
+        raise ValueError("committed AdjClose values must be positive")
     return out
+
+
+def _validate_tickers(tickers):
+    tickers = list(tickers)
+    if not tickers:
+        raise ValueError("at least one ticker is required")
+    if len(set(tickers)) != len(tickers):
+        raise ValueError(f"tickers must be unique, got {tickers}")
+    return tickers
 
 
 def load_async_ticker_returns(tickers, data_dir=DATA_DIR):
@@ -190,7 +218,7 @@ def load_async_ticker_returns(tickers, data_dir=DATA_DIR):
     convention as :func:`load_aligned_returns`).
     """
     out = {}
-    for t in tickers:
+    for t in _validate_tickers(tickers):
         d = load_ticker_daily(t, data_dir=data_dir)
         dates = d["dates"]
         out[t] = {
@@ -208,6 +236,7 @@ def load_aligned_returns(tickers, data_dir=DATA_DIR):
     (length ``len(dates) - 1``). Inner join: a date must exist for every
     ticker. US-listed ETFs share a calendar, so almost nothing is lost.
     """
+    tickers = _validate_tickers(tickers)
     series = {}
     for t in tickers:
         d = load_ticker_daily(t, data_dir=data_dir)
@@ -233,29 +262,29 @@ def load_spy_daily(path=None, data_dir=DATA_DIR):
     Returns a dict with ``dates`` (list of str) and float arrays
     ``open``, ``high``, ``low``, ``close``, ``adjclose``, ``volume``.
     Pass ``path`` to load a single CSV file instead of the parts.
+    Dates must be strictly increasing and unique and AdjClose must
+    be finite and positive, so overlapping parts fail loudly instead
+    of duplicating history.
     """
-    dates = []
-    cols = {k: [] for k in ("open", "high", "low", "close", "adjclose", "volume")}
     files = [path] if path is not None else _part_files(data_dir)
-    for fp in files:
-        with open(fp, newline="") as f:
-            reader = csv.DictReader(f)
-            for row in reader:
-                dates.append(row["Date"])
-                cols["open"].append(float(row["Open"]))
-                cols["high"].append(float(row["High"]))
-                cols["low"].append(float(row["Low"]))
-                cols["close"].append(float(row["Close"]))
-                cols["adjclose"].append(float(row["AdjClose"]))
-                cols["volume"].append(float(row["Volume"]))
-    out = {"dates": dates}
-    out.update({k: np.asarray(v) for k, v in cols.items()})
-    return out
+    return _load_parts(files)
 
 
 def log_returns(prices):
-    """Log returns of a price series (length n - 1)."""
+    """Log returns of a price series (length n - 1).
+
+    Prices must be a one-dimensional series of at least two finite,
+    positive values. A zero or negative price has no log return, so
+    it raises instead of returning infinities or NaNs that would
+    flow silently into bootstrap paths.
+    """
     p = np.asarray(prices, dtype=float)
+    if p.ndim != 1 or len(p) < 2:
+        raise ValueError(
+            f"prices must be a 1-D series of at least two values, "
+            f"got shape {p.shape}")
+    if not np.all(np.isfinite(p)) or not np.all(p > 0):
+        raise ValueError("prices must be finite and positive")
     return np.log(p[1:] / p[:-1])
 
 
@@ -268,7 +297,15 @@ def block_bootstrap_paths(
     volatility clustering while mixing regimes. Returns an array of
     shape (n_paths, path_len + 1) starting at S0.
     """
+    n_paths, path_len = validate_counts(n_paths, path_len)
+    block_len = validate_positive_int("block_len", block_len)
+    check_positive("S0", S0)
     r = np.asarray(returns, dtype=float)
+    if r.ndim != 1:
+        raise ValueError(
+            f"returns must be a 1-D series, got shape {r.shape}")
+    if not np.all(np.isfinite(r)):
+        raise ValueError("returns must be finite")
     n = len(r)
     if n < block_len:
         raise ValueError(f"need at least block_len={block_len} returns, got {n}")

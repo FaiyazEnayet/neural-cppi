@@ -52,6 +52,13 @@ from dhl.experiments.cppi_learned import (
     policy_init_hash,
     seeded_policy,
 )
+from dhl.markets._validate import (
+    check_finite,
+    check_nonnegative,
+    check_positive,
+    validate_counts,
+    validate_positive_int,
+)
 from dhl.markets.real import block_bootstrap_paths, load_aligned_returns
 
 TICKERS = ("SPY", "TLT", "GLD")
@@ -76,9 +83,28 @@ def block_bootstrap_paths_multi(rets, tickers, n_paths, path_len,
     Returns prices of shape ``(n_paths, path_len + 1, n_assets)``,
     each asset normalized to ``S0``.
     """
+    tickers = list(tickers)
+    if not tickers or len(set(tickers)) != len(tickers):
+        raise ValueError(f"tickers must be nonempty and unique, got {tickers}")
+    n_paths, path_len = validate_counts(n_paths, path_len)
+    block_len = validate_positive_int("block_len", block_len)
+    check_positive("S0", S0)
     rs = [np.asarray(rets[t], dtype=float) for t in tickers]
-    n = min(len(r) for r in rs)
-    R = np.stack([r[:n] for r in rs], axis=1)  # (n, n_assets)
+    for t, r in zip(tickers, rs):
+        if r.ndim != 1 or not np.all(np.isfinite(r)):
+            raise ValueError(
+                f"returns for {t} must be a finite 1-D series, "
+                f"got shape {r.shape}")
+    lengths = {t: len(r) for t, r in zip(tickers, rs)}
+    if len(set(lengths.values())) != 1:
+        # Truncating to the shortest series would pair returns from
+        # different dates and call them joint. Aligned input is the
+        # contract; unequal lengths are a caller bug.
+        raise ValueError(
+            f"aligned returns must share one length, got {lengths}; "
+            f"refusing to truncate and misalign dates")
+    n = len(rs[0])
+    R = np.stack(rs, axis=1)  # (n, n_assets)
     if n < block_len:
         raise ValueError(f"need at least block_len={block_len} returns")
     if path_len > n:
@@ -128,6 +154,12 @@ def block_bootstrap_paths_async(async_returns, tickers, n_paths, path_len,
     blocks actually drawn (so a reader can check every block came
     from a date the files hold).
     """
+    tickers = list(tickers)
+    if not tickers or len(set(tickers)) != len(tickers):
+        raise ValueError(f"tickers must be nonempty and unique, got {tickers}")
+    n_paths, path_len = validate_counts(n_paths, path_len)
+    block_len = validate_positive_int("block_len", block_len)
+    check_positive("S0", S0)
     rng = np.random.default_rng(seed)
     n_blocks = int(np.ceil(path_len / block_len))
     offsets = np.arange(block_len)[None, None, :]
@@ -138,12 +170,27 @@ def block_bootstrap_paths_async(async_returns, tickers, n_paths, path_len,
         entry = async_returns[t]
         dates = list(entry["dates"])
         r = np.asarray(entry["returns"], dtype=float)
+        if r.ndim != 1 or not np.all(np.isfinite(r)):
+            raise ValueError(
+                f"returns for {t} must be a finite 1-D series, "
+                f"got shape {r.shape}")
+        if len(dates) != len(r):
+            raise ValueError(
+                f"dates and returns for {t} must align: "
+                f"{len(dates)} dates for {len(r)} returns")
+        if dates != sorted(dates) or len(set(dates)) != len(dates):
+            raise ValueError(
+                f"dates for {t} must be strictly increasing and unique")
         if len(r) < block_len:
             raise ValueError(
                 f"need at least block_len={block_len} returns for "
                 f"{t}, got {len(r)}")
         if regimes is not None and t in regimes:
             start, end = regimes[t]
+            if start > end:
+                raise ValueError(
+                    f"regime for {t} starts after it ends: "
+                    f"{start}..{end}")
             allowed = np.array(
                 [start <= d <= end for d in dates], dtype=bool)
             if not allowed.any():
@@ -326,6 +373,28 @@ def rollout_multi(P, weight_fn, floor_mode="fixed", floor=FLOOR,
     post-liquidation wealth above 0.9 times that peak whenever the
     fee is below 10% of wealth, and otherwise the peak is unchanged.
     """
+    if floor_mode not in ("fixed", "drawdown"):
+        raise ValueError(
+            f"floor_mode must be 'fixed' or 'drawdown', got {floor_mode!r}")
+    check_nonnegative("floor", floor)
+    check_finite("max_dd", max_dd)
+    if not 0.0 <= float(max_dd) < 1.0:
+        raise ValueError(f"max_dd must lie in [0, 1), got {max_dd!r}")
+    check_finite("r", r)
+    check_positive("dt", dt)
+    check_finite("cost_rate", cost_rate)
+    if not 0.0 <= float(cost_rate) < 1.0:
+        raise ValueError(
+            f"cost_rate must lie in [0, 1), got {cost_rate!r}; a rate "
+            f"at or above 1 charges more than the traded notional")
+    if not torch.is_tensor(P) or P.ndim != 3 or P.shape[0] < 1 \
+            or P.shape[1] < 2 or P.shape[2] < 1:
+        raise ValueError(
+            "prices must be a tensor of shape "
+            "(n_paths, steps + 1, n_assets) with at least one path, "
+            f"one step and one asset, got {getattr(P, 'shape', type(P))}")
+    if not torch.all(torch.isfinite(P)) or not torch.all(P > 0):
+        raise ValueError("prices must be finite and positive")
     n, steps_p1, na = P.shape
     steps = steps_p1 - 1
     T = steps * dt

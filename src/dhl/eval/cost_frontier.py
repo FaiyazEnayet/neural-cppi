@@ -109,8 +109,9 @@ def paired_bootstrap_ci(diffs, n_boot=2000, seed=20261225,
         raise ValueError("paired interval needs at least one path")
     if not np.all(np.isfinite(d)):
         raise ValueError("paired differences must be finite")
-    if int(n_boot) < 1:
-        raise ValueError(f"n_boot must be positive, got {n_boot}")
+    if isinstance(n_boot, bool) or not isinstance(n_boot, (int, np.integer)) \
+            or int(n_boot) < 1:
+        raise ValueError(f"n_boot must be a positive integer, got {n_boot!r}")
     if not 0.0 < float(level) < 1.0:
         raise ValueError(f"level must lie in (0, 1), got {level}")
     if indices is None:
@@ -118,11 +119,21 @@ def paired_bootstrap_ci(diffs, n_boot=2000, seed=20261225,
         indices = rng.integers(0, d.size, size=(int(n_boot), d.size))
     else:
         indices = np.asarray(indices)
-        if indices.ndim != 2 or indices.shape[1] != d.size:
+        if indices.ndim != 2 or indices.shape[1] != d.size \
+                or indices.shape[0] < 1:
             raise ValueError(
                 "indices must have shape (n_boot, n_paths) matching "
                 f"the differences, got {indices.shape} for "
                 f"{d.size} paths")
+        if not np.issubdtype(indices.dtype, np.integer):
+            raise ValueError(
+                f"indices must be integers, got dtype {indices.dtype}")
+        if indices.min() < 0 or indices.max() >= d.size:
+            # Negative indices would silently wrap to the last path
+            # and resample a different path set than declared.
+            raise ValueError(
+                f"indices must lie in [0, {d.size}), got range "
+                f"[{indices.min()}, {indices.max()}]")
     means = d[indices].mean(axis=1)
     tail = (1.0 - float(level)) / 2.0
     lo, hi = np.quantile(means, [tail, 1.0 - tail])
@@ -141,8 +152,15 @@ def find_crossings(rows):
     Nothing here assumes the edge is monotone: all crossings are
     returned, however many there are.
     """
-    crossings = []
     pts = [(float(r["cost_bps"]), float(r["edge"])) for r in rows]
+    if any(not np.isfinite(b) or not np.isfinite(e) for b, e in pts):
+        raise ValueError("crossing rows must carry finite cost_bps and edge")
+    costs = [b for b, _ in pts]
+    if costs != sorted(costs) or len(set(costs)) != len(costs):
+        raise ValueError(
+            f"crossing rows must be in strictly increasing cost order, "
+            f"got {costs}")
+    crossings = []
     for i, (bps, edge) in enumerate(pts):
         if edge == 0.0:
             prev = pts[i - 1][1] if i > 0 else None
@@ -172,6 +190,8 @@ def find_crossings(rows):
 
 
 def _validate_grid(grid_bps):
+    if any(isinstance(g, bool) for g in grid_bps):
+        raise ValueError(f"cost grid must hold numbers, got {list(grid_bps)}")
     grid = [float(g) for g in grid_bps]
     if not grid:
         raise ValueError("cost grid must be nonempty")
@@ -200,6 +220,19 @@ def evaluate_cost_frontier(P, weight_fns, simple_names=SIMPLE_RULES,
     from dhl.experiments.cppi_multi import rollout_multi
 
     grid = _validate_grid(grid_bps)
+    simple_names = tuple(simple_names)
+    if not simple_names or len(set(simple_names)) != len(simple_names):
+        raise ValueError(
+            f"simple_names must be nonempty and unique, got {simple_names}")
+    if learned_name in simple_names:
+        raise ValueError(
+            f"learned arm {learned_name!r} cannot also be a simple rule")
+    if isinstance(n_boot, bool) or not isinstance(n_boot, (int, np.integer)) \
+            or int(n_boot) < 1:
+        raise ValueError(f"n_boot must be a positive integer, got {n_boot!r}")
+    if isinstance(floor, bool) or not np.isfinite(float(floor)) \
+            or float(floor) < 0:
+        raise ValueError(f"floor must be finite and nonnegative, got {floor!r}")
     missing = [n for n in list(simple_names) + [learned_name]
                if n not in weight_fns]
     if missing:
@@ -327,9 +360,8 @@ def check_anchor(frontier):
     return anchor
 
 
-def run_cost_frontier(grid_bps=COST_GRID_BPS, n_boot=2000,
-                      bootstrap_seed=20261225, check_published=True):
-    """Rebuild the published policy and measure its cost frontier.
+def rebuild_published_evaluation():
+    """Rebuild the published policy, held-out paths and every arm.
 
     Training follows the published fixture exactly: asynchronous
     block-bootstrap paths (each asset from its own committed
@@ -337,7 +369,12 @@ def run_cost_frontier(grid_bps=COST_GRID_BPS, n_boot=2000,
     the rollout default training cost of 20 bps. Evaluation uses
     the original held-out set: 2,000 aligned block-bootstrap paths
     at seed 1010 (seed + 999), block length 21, horizon 21 days.
-    The same paths serve every arm at every grid cost.
+
+    Returns a dict with ``prices``, ``weight_fns`` and the
+    ``recipe`` / ``tickers`` / ``training`` / ``evaluation``
+    metadata blocks the frontier and the floor-cost atlas record.
+    Both studies share this one rebuild so they can never drift
+    onto different policies or path sets.
     """
     from dhl.experiments.cppi_learned import (
         policy_init_hash,
@@ -399,12 +436,9 @@ def run_cost_frontier(grid_bps=COST_GRID_BPS, n_boot=2000,
     weight_fns["classic_m4_mix"] = classic_fixed_mix_weight_fn(mix)
     weight_fns[LEARNED_NAME] = jointly_learned_weight_fn(policy)
 
-    frontier = evaluate_cost_frontier(
-        P_test, weight_fns, grid_bps=grid_bps, floor=recipe["floor"],
-        n_boot=n_boot, bootstrap_seed=bootstrap_seed)
-    if check_published:
-        check_anchor(frontier)
-    frontier.update({
+    return {
+        "prices": P_test,
+        "weight_fns": weight_fns,
         "recipe": recipe,
         "tickers": list(TICKERS),
         "training": {
@@ -434,5 +468,24 @@ def run_cost_frontier(grid_bps=COST_GRID_BPS, n_boot=2000,
                             "at every cost",
             "policy_retrained_per_cost": False,
         },
-    })
+    }
+
+
+def run_cost_frontier(grid_bps=COST_GRID_BPS, n_boot=2000,
+                      bootstrap_seed=20261225, check_published=True):
+    """Rebuild the published policy and measure its cost frontier.
+
+    The same paths serve every arm at every grid cost, and the
+    20 bps anchor must reproduce the published 100.24 versus
+    100.21 win before any frontier is reported.
+    """
+    rebuilt = rebuild_published_evaluation()
+    frontier = evaluate_cost_frontier(
+        rebuilt["prices"], rebuilt["weight_fns"], grid_bps=grid_bps,
+        floor=rebuilt["recipe"]["floor"], n_boot=n_boot,
+        bootstrap_seed=bootstrap_seed)
+    if check_published:
+        check_anchor(frontier)
+    frontier.update({k: rebuilt[k] for k in
+                     ("recipe", "tickers", "training", "evaluation")})
     return frontier

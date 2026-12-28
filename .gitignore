@@ -17,3 +17,6 @@ runs/cost_frontier/*
 *.ipynb_checkpoints/
 .DS_Store
 .pytest_cache/
+!runs/floor_cost_atlas/
+runs/floor_cost_atlas/*
+!runs/floor_cost_atlas/metrics.json

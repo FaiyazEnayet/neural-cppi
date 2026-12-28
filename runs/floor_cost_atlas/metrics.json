@@ -1,0 +1,4440 @@
+{
+  "floor_grid": [
+    80.0,
+    85.0,
+    90.0,
+    92.5,
+    95.0,
+    97.5
+  ],
+  "grid_bps": [
+    0.0,
+    5.0,
+    10.0,
+    20.0,
+    50.0,
+    100.0,
+    200.0
+  ],
+  "simple_rules": [
+    "equal_weight",
+    "vol_parity",
+    "conservative_dynamic",
+    "risk_parity",
+    "classic_m4_mix"
+  ],
+  "learned": "jointly_learned",
+  "initial_wealth": 100.0,
+  "n_paths": 2000,
+  "n_steps": 21,
+  "n_assets": 3,
+  "n_bootstrap": 2000,
+  "bootstrap_seed": 20261225,
+  "cells": [
+    {
+      "floor": 80.0,
+      "cost_bps": 0.0,
+      "best_simple": "equal_weight",
+      "learned_mean_terminal_wealth": 100.49159231277382,
+      "best_simple_mean_terminal_wealth": 100.62565762641677,
+      "edge": -0.13406531364295793,
+      "edge_ci95": [
+        -0.1871903931939402,
+        -0.08433034573211612
+      ],
+      "learned_win_share": 0.47,
+      "learned_breach_count_anytime": 0,
+      "best_simple_breach_count_anytime": 0,
+      "learned_mean_shortfall": 0.0,
+      "best_simple_mean_shortfall": 0.0,
+      "learned_mean_rebalance_fees": 0.0,
+      "best_simple_mean_rebalance_fees": 0.0,
+      "n_paths": 2000
+    },
+    {
+      "floor": 80.0,
+      "cost_bps": 5.0,
+      "best_simple": "equal_weight",
+      "learned_mean_terminal_wealth": 100.44553617126971,
+      "best_simple_mean_terminal_wealth": 100.53149202283583,
+      "edge": -0.08595585156613819,
+      "edge_ci95": [
+        -0.13871410016529132,
+        -0.0365449155033735
+      ],
+      "learned_win_share": 0.489,
+      "learned_breach_count_anytime": 0,
+      "best_simple_breach_count_anytime": 0,
+      "learned_mean_shortfall": 0.0,
+      "best_simple_mean_shortfall": 0.0,
+      "learned_mean_rebalance_fees": 0.024421836587405352,
+      "best_simple_mean_rebalance_fees": 0.05195155721796597,
+      "n_paths": 2000
+    },
+    {
+      "floor": 80.0,
+      "cost_bps": 10.0,
+      "best_simple": "equal_weight",
+      "learned_mean_terminal_wealth": 100.39954247587477,
+      "best_simple_mean_terminal_wealth": 100.43762110262536,
+      "edge": -0.038078626750604576,
+      "edge_ci95": [
+        -0.09047061006051203,
+        0.011050839742346146
+      ],
+      "learned_win_share": 0.513,
+      "learned_breach_count_anytime": 0,
+      "best_simple_breach_count_anytime": 0,
+      "learned_mean_shortfall": 0.0,
+      "best_simple_mean_shortfall": 0.0,
+      "learned_mean_rebalance_fees": 0.04883328104019526,
+      "best_simple_mean_rebalance_fees": 0.10382047186620971,
+      "n_paths": 2000
+    },
+    {
+      "floor": 80.0,
+      "cost_bps": 20.0,
+      "best_simple": "equal_weight",
+      "learned_mean_terminal_wealth": 100.30772479314403,
+      "best_simple_mean_terminal_wealth": 100.25067530598996,
+      "edge": 0.0570494871540705,
+      "edge_ci95": [
+        0.0053829467698969825,
+        0.10577903427699417
+      ],
+      "learned_win_share": 0.5645,
+      "learned_breach_count_anytime": 0,
+      "best_simple_breach_count_anytime": 0,
+      "learned_mean_shortfall": 0.0,
+      "best_simple_mean_shortfall": 0.0,
+      "learned_mean_rebalance_fees": 0.09764220012678138,
+      "best_simple_mean_rebalance_fees": 0.207378604454336,
+      "n_paths": 2000
+    },
+    {
+      "floor": 80.0,
+      "cost_bps": 50.0,
+      "best_simple": "equal_weight",
+      "learned_mean_terminal_wealth": 100.03339492561368,
+      "best_simple_mean_terminal_wealth": 99.69524979124058,
+      "edge": 0.3381451343730862,
+      "edge_ci95": [
+        0.2884092199037661,
+        0.3849686509841719
+      ],
+      "learned_win_share": 0.66,
+      "learned_breach_count_anytime": 0,
+      "best_simple_breach_count_anytime": 0,
+      "learned_mean_shortfall": 0.0,
+      "best_simple_mean_shortfall": 0.0,
+      "learned_mean_rebalance_fees": 0.24418975581075184,
+      "best_simple_mean_rebalance_fees": 0.5176127930739012,
+      "n_paths": 2000
+    },
+    {
+      "floor": 80.0,
+      "cost_bps": 100.0,
+      "best_simple": "equal_weight",
+      "learned_mean_terminal_wealth": 99.57914624894404,
+      "best_simple_mean_terminal_wealth": 98.7840695576632,
+      "edge": 0.7950766912808285,
+      "edge_ci95": [
+        0.7478370407815155,
+        0.838859544943478
+      ],
+      "learned_win_share": 0.812,
+      "learned_breach_count_anytime": 0,
+      "best_simple_breach_count_anytime": 0,
+      "learned_mean_shortfall": 0.0,
+      "best_simple_mean_shortfall": 0.0,
+      "learned_mean_rebalance_fees": 0.48961850118487765,
+      "best_simple_mean_rebalance_fees": 1.0368889696009673,
+      "n_paths": 2000
+    },
+    {
+      "floor": 80.0,
+      "cost_bps": 200.0,
+      "best_simple": "equal_weight",
+      "learned_mean_terminal_wealth": 98.68097081661097,
+      "best_simple_mean_terminal_wealth": 97.01129074511125,
+      "edge": 1.6696800714997178,
+      "edge_ci95": [
+        1.6283130788936655,
+        1.7081251921558491
+      ],
+      "learned_win_share": 0.951,
+      "learned_breach_count_anytime": 0,
+      "best_simple_breach_count_anytime": 0,
+      "learned_mean_shortfall": 0.0,
+      "best_simple_mean_shortfall": 0.0,
+      "learned_mean_rebalance_fees": 0.9859294686910239,
+      "best_simple_mean_rebalance_fees": 2.0895717592469993,
+      "n_paths": 2000
+    },
+    {
+      "floor": 85.0,
+      "cost_bps": 0.0,
+      "best_simple": "equal_weight",
+      "learned_mean_terminal_wealth": 100.40970876607767,
+      "best_simple_mean_terminal_wealth": 100.51181036579572,
+      "edge": -0.10210159971802614,
+      "edge_ci95": [
+        -0.14230551196847313,
+        -0.06454601708682692
+      ],
+      "learned_win_share": 0.469,
+      "learned_breach_count_anytime": 0,
+      "best_simple_breach_count_anytime": 0,
+      "learned_mean_shortfall": 0.0,
+      "best_simple_mean_shortfall": 0.0,
+      "learned_mean_rebalance_fees": 0.0,
+      "best_simple_mean_rebalance_fees": 0.0,
+      "n_paths": 2000
+    },
+    {
+      "floor": 85.0,
+      "cost_bps": 5.0,
+      "best_simple": "equal_weight",
+      "learned_mean_terminal_wealth": 100.37528141806969,
+      "best_simple_mean_terminal_wealth": 100.44100603621533,
+      "edge": -0.06572461814564562,
+      "edge_ci95": [
+        -0.10559920262149543,
+        -0.02840750639873028
+      ],
+      "learned_win_share": 0.49,
+      "learned_breach_count_anytime": 0,
+      "best_simple_breach_count_anytime": 0,
+      "learned_mean_shortfall": 0.0,
+      "best_simple_mean_shortfall": 0.0,
+      "learned_mean_rebalance_fees": 0.018231432454054192,
+      "best_simple_mean_rebalance_fees": 0.03902821741083102,
+      "n_paths": 2000
+    },
+    {
+      "floor": 85.0,
+      "cost_bps": 10.0,
+      "best_simple": "equal_weight",
+      "learned_mean_terminal_wealth": 100.34089866252957,
+      "best_simple_mean_terminal_wealth": 100.3704191295286,
+      "edge": -0.02952046699902447,
+      "edge_ci95": [
+        -0.06909630522677838,
+        0.007553252796683012
+      ],
+      "learned_win_share": 0.5125,
+      "learned_breach_count_anytime": 0,
+      "best_simple_breach_count_anytime": 0,
+      "learned_mean_shortfall": 0.0,
+      "best_simple_mean_shortfall": 0.0,
+      "learned_mean_rebalance_fees": 0.03645689509782394,
+      "best_simple_mean_rebalance_fees": 0.07799802596495772,
+      "n_paths": 2000
+    },
+    {
+      "floor": 85.0,
+      "cost_bps": 20.0,
+      "best_simple": "equal_weight",
+      "learned_mean_terminal_wealth": 100.27225213517085,
+      "best_simple_mean_terminal_wealth": 100.22983683305735,
+      "edge": 0.04241530211350441,
+      "edge_ci95": [
+        0.003428843110929381,
+        0.07902907931496075
+      ],
+      "learned_win_share": 0.5635,
+      "learned_breach_count_anytime": 0,
+      "best_simple_breach_count_anytime": 0,
+      "learned_mean_shortfall": 0.0,
+      "best_simple_mean_shortfall": 0.0,
+      "learned_mean_rebalance_fees": 0.07290437753324418,
+      "best_simple_mean_rebalance_fees": 0.1558206708785954,
+      "n_paths": 2000
+    },
+    {
+      "floor": 85.0,
+      "cost_bps": 50.0,
+      "best_simple": "equal_weight",
+      "learned_mean_terminal_wealth": 100.06707531375764,
+      "best_simple_mean_terminal_wealth": 99.81198948122017,
+      "edge": 0.25508583253746997,
+      "edge_ci95": [
+        0.2176602104682754,
+        0.29031111462270526
+      ],
+      "learned_win_share": 0.6605,
+      "learned_breach_count_anytime": 0,
+      "best_simple_breach_count_anytime": 0,
+      "learned_mean_shortfall": 0.0,
+      "best_simple_mean_shortfall": 0.0,
+      "learned_mean_rebalance_fees": 0.18240757454497097,
+      "best_simple_mean_rebalance_fees": 0.3891705599250597,
+      "n_paths": 2000
+    },
+    {
+      "floor": 85.0,
+      "cost_bps": 100.0,
+      "best_simple": "equal_weight",
+      "learned_mean_terminal_wealth": 99.72706337526749,
+      "best_simple_mean_terminal_wealth": 99.12569720418813,
+      "edge": 0.6013661710793735,
+      "edge_ci95": [
+        0.5659553947642068,
+        0.63438830758975
+      ],
+      "learned_win_share": 0.812,
+      "learned_breach_count_anytime": 0,
+      "best_simple_breach_count_anytime": 0,
+      "learned_mean_shortfall": 0.0,
+      "best_simple_mean_shortfall": 0.0,
+      "learned_mean_rebalance_fees": 0.3660549500588678,
+      "best_simple_mean_rebalance_fees": 0.7806169994504043,
+      "n_paths": 2000
+    },
+    {
+      "floor": 85.0,
+      "cost_bps": 200.0,
+      "best_simple": "equal_weight",
+      "learned_mean_terminal_wealth": 99.05382703608886,
+      "best_simple_mean_terminal_wealth": 97.78761689150383,
+      "edge": 1.266210144585028,
+      "edge_ci95": [
+        1.2353255164950754,
+        1.2949743482439369
+      ],
+      "learned_win_share": 0.954,
+      "learned_breach_count_anytime": 0,
+      "best_simple_breach_count_anytime": 0,
+      "learned_mean_shortfall": 0.0,
+      "best_simple_mean_shortfall": 0.0,
+      "learned_mean_rebalance_fees": 0.7383188429565262,
+      "best_simple_mean_rebalance_fees": 1.5773599028082081,
+      "n_paths": 2000
+    },
+    {
+      "floor": 90.0,
+      "cost_bps": 0.0,
+      "best_simple": "equal_weight",
+      "learned_mean_terminal_wealth": 100.32852184581506,
+      "best_simple_mean_terminal_wealth": 100.39742791520871,
+      "edge": -0.06890606939364176,
+      "edge_ci95": [
+        -0.09589904578381159,
+        -0.04372358183131037
+      ],
+      "learned_win_share": 0.4685,
+      "learned_breach_count_anytime": 0,
+      "best_simple_breach_count_anytime": 0,
+      "learned_mean_shortfall": 0.0,
+      "best_simple_mean_shortfall": 0.0,
+      "learned_mean_rebalance_fees": 0.0,
+      "best_simple_mean_rebalance_fees": 0.0,
+      "n_paths": 2000
+    },
+    {
+      "floor": 90.0,
+      "cost_bps": 5.0,
+      "best_simple": "equal_weight",
+      "learned_mean_terminal_wealth": 100.30561850828937,
+      "best_simple_mean_terminal_wealth": 100.3500906377861,
+      "edge": -0.04447212949673277,
+      "edge_ci95": [
+        -0.07124444187051175,
+        -0.01945564189273523
+      ],
+      "learned_win_share": 0.4895,
+      "learned_breach_count_anytime": 0,
+      "best_simple_breach_count_anytime": 0,
+      "learned_mean_shortfall": 0.0,
+      "best_simple_mean_shortfall": 0.0,
+      "learned_mean_rebalance_fees": 0.012099510286802085,
+      "best_simple_mean_rebalance_fees": 0.02604687811546249,
+      "n_paths": 2000
+    },
+    {
+      "floor": 90.0,
+      "cost_bps": 10.0,
+      "best_simple": "equal_weight",
+      "learned_mean_terminal_wealth": 100.28274366845318,
+      "best_simple_mean_terminal_wealth": 100.30289481089213,
+      "edge": -0.02015114243894805,
+      "edge_ci95": [
+        -0.04671166389565101,
+        0.004681544179642766
+      ],
+      "learned_win_share": 0.511,
+      "learned_breach_count_anytime": 0,
+      "best_simple_breach_count_anytime": 0,
+      "learned_mean_shortfall": 0.0,
+      "best_simple_mean_shortfall": 0.0,
+      "learned_mean_rebalance_fees": 0.024195942346029547,
+      "best_simple_mean_rebalance_fees": 0.05205829254568431,
+      "n_paths": 2000
+    },
+    {
+      "floor": 90.0,
+      "cost_bps": 20.0,
+      "best_simple": "equal_weight",
+      "learned_mean_terminal_wealth": 100.23706843192147,
+      "best_simple_mean_terminal_wealth": 100.20888265392993,
+      "edge": 0.028185777991570952,
+      "edge_ci95": [
+        0.0020215634597776913,
+        0.052737138678024736
+      ],
+      "learned_win_share": 0.5635,
+      "learned_breach_count_anytime": 0,
+      "best_simple_breach_count_anytime": 0,
+      "learned_mean_shortfall": 0.0,
+      "best_simple_mean_shortfall": 0.0,
+      "learned_mean_rebalance_fees": 0.04839040126061021,
+      "best_simple_mean_rebalance_fees": 0.10401794729028878,
+      "n_paths": 2000
+    },
+    {
+      "floor": 90.0,
+      "cost_bps": 50.0,
+      "best_simple": "equal_weight",
+      "learned_mean_terminal_wealth": 100.10049994711697,
+      "best_simple_mean_terminal_wealth": 99.92927588513204,
+      "edge": 0.17122406198492113,
+      "edge_ci95": [
+        0.1461632392286553,
+        0.1948485260818683
+      ],
+      "learned_win_share": 0.66,
+      "learned_breach_count_anytime": 0,
+      "best_simple_breach_count_anytime": 0,
+      "learned_mean_shortfall": 0.0,
+      "best_simple_mean_shortfall": 0.0,
+      "learned_mean_rebalance_fees": 0.12112456090105089,
+      "best_simple_mean_rebalance_fees": 0.25998994567808914,
+      "n_paths": 2000
+    },
+    {
+      "floor": 90.0,
+      "cost_bps": 100.0,
+      "best_simple": "equal_weight",
+      "learned_mean_terminal_wealth": 99.87399739064605,
+      "best_simple_mean_terminal_wealth": 99.46937059496797,
+      "edge": 0.40462679567807025,
+      "edge_ci95": [
+        0.3808394771313121,
+        0.4267704054962939
+      ],
+      "learned_win_share": 0.8135,
+      "learned_breach_count_anytime": 0,
+      "best_simple_breach_count_anytime": 0,
+      "learned_mean_shortfall": 0.0,
+      "best_simple_mean_shortfall": 0.0,
+      "learned_mean_rebalance_fees": 0.24327485408664137,
+      "best_simple_mean_rebalance_fees": 0.5222995500403178,
+      "n_paths": 2000
+    },
+    {
+      "floor": 90.0,
+      "cost_bps": 200.0,
+      "best_simple": "equal_weight",
+      "learned_mean_terminal_wealth": 99.42488591582234,
+      "best_simple_mean_terminal_wealth": 98.57056375329569,
+      "edge": 0.8543221625266613,
+      "edge_ci95": [
+        0.8336154971306731,
+        0.873650505777846
+      ],
+      "learned_win_share": 0.954,
+      "learned_breach_count_anytime": 0,
+      "best_simple_breach_count_anytime": 0,
+      "learned_mean_shortfall": 0.0,
+      "best_simple_mean_shortfall": 0.0,
+      "learned_mean_rebalance_fees": 0.49145604940108895,
+      "best_simple_mean_rebalance_fees": 1.0584302926425484,
+      "n_paths": 2000
+    },
+    {
+      "floor": 92.5,
+      "cost_bps": 0.0,
+      "best_simple": "equal_weight",
+      "learned_mean_terminal_wealth": 100.28817511483082,
+      "best_simple_mean_terminal_wealth": 100.34023668991522,
+      "edge": -0.05206157508438118,
+      "edge_ci95": [
+        -0.07239145106737434,
+        -0.03310334853686159
+      ],
+      "learned_win_share": 0.4695,
+      "learned_breach_count_anytime": 0,
+      "best_simple_breach_count_anytime": 0,
+      "learned_mean_shortfall": 0.0,
+      "best_simple_mean_shortfall": 0.0,
+      "learned_mean_rebalance_fees": 0.0,
+      "best_simple_mean_rebalance_fees": 0.0,
+      "n_paths": 2000
+    },
+    {
+      "floor": 92.5,
+      "cost_bps": 5.0,
+      "best_simple": "equal_weight",
+      "learned_mean_terminal_wealth": 100.27099272881976,
+      "best_simple_mean_terminal_wealth": 100.30463234732548,
+      "edge": -0.03363961850571496,
+      "edge_ci95": [
+        -0.0538033319673845,
+        -0.014820475320506267
+      ],
+      "learned_win_share": 0.4895,
+      "learned_breach_count_anytime": 0,
+      "best_simple_breach_count_anytime": 0,
+      "learned_mean_shortfall": 0.0,
+      "best_simple_mean_shortfall": 0.0,
+      "learned_mean_rebalance_fees": 0.009056679273278263,
+      "best_simple_mean_rebalance_fees": 0.01955645567659821,
+      "n_paths": 2000
+    },
+    {
+      "floor": 92.5,
+      "cost_bps": 10.0,
+      "best_simple": "equal_weight",
+      "learned_mean_terminal_wealth": 100.25383150666384,
+      "best_simple_mean_terminal_wealth": 100.26913332767975,
+      "edge": -0.01530182101591788,
+      "edge_ci95": [
+        -0.03531293002285553,
+        0.003378728770552343
+      ],
+      "learned_win_share": 0.5115,
+      "learned_breach_count_anytime": 0,
+      "best_simple_breach_count_anytime": 0,
+      "learned_mean_shortfall": 0.0,
+      "best_simple_mean_shortfall": 0.0,
+      "learned_mean_rebalance_fees": 0.01811113861622299,
+      "best_simple_mean_rebalance_fees": 0.039087118457796555,
+      "n_paths": 2000
+    },
+    {
+      "floor": 92.5,
+      "cost_bps": 20.0,
+      "best_simple": "equal_weight",
+      "learned_mean_terminal_wealth": 100.2195637847281,
+      "best_simple_mean_terminal_wealth": 100.19841586616927,
+      "edge": 0.021147918558839785,
+      "edge_ci95": [
+        0.0014350765497857943,
+        0.0396332382854111
+      ],
+      "learned_win_share": 0.5645,
+      "learned_breach_count_anytime": 0,
+      "best_simple_breach_count_anytime": 0,
+      "learned_mean_shortfall": 0.0,
+      "best_simple_mean_shortfall": 0.0,
+      "learned_mean_rebalance_fees": 0.0362220069419597,
+      "best_simple_mean_rebalance_fees": 0.07810521600708345,
+      "n_paths": 2000
+    },
+    {
+      "floor": 92.5,
+      "cost_bps": 50.0,
+      "best_simple": "equal_weight",
+      "learned_mean_terminal_wealth": 100.11708737719653,
+      "best_simple_mean_terminal_wealth": 99.98803034067907,
+      "edge": 0.1290570365174385,
+      "edge_ci95": [
+        0.1101963004122964,
+        0.146863096148926
+      ],
+      "learned_win_share": 0.66,
+      "learned_breach_count_anytime": 0,
+      "best_simple_breach_count_anytime": 0,
+      "learned_mean_shortfall": 0.0,
+      "best_simple_mean_shortfall": 0.0,
+      "learned_mean_rebalance_fees": 0.09068101571438211,
+      "best_simple_mean_rebalance_fees": 0.19528628240677579,
+      "n_paths": 2000
+    },
+    {
+      "floor": 92.5,
+      "cost_bps": 100.0,
+      "best_simple": "equal_weight",
+      "learned_mean_terminal_wealth": 99.94706076037929,
+      "best_simple_mean_terminal_wealth": 99.64174097884093,
+      "edge": 0.30531978153835687,
+      "edge_ci95": [
+        0.2874210138391659,
+        0.32199056039499185
+      ],
+      "learned_win_share": 0.8135,
+      "learned_breach_count_anytime": 0,
+      "best_simple_breach_count_anytime": 0,
+      "learned_mean_shortfall": 0.0,
+      "best_simple_mean_shortfall": 0.0,
+      "learned_mean_rebalance_fees": 0.18219880804275612,
+      "best_simple_mean_rebalance_fees": 0.3925944824514732,
+      "n_paths": 2000
+    },
+    {
+      "floor": 92.5,
+      "cost_bps": 200.0,
+      "best_simple": "equal_weight",
+      "learned_mean_terminal_wealth": 99.60969900199208,
+      "best_simple_mean_terminal_wealth": 98.96421028997256,
+      "edge": 0.645488712019529,
+      "edge_ci95": [
+        0.6298950113514145,
+        0.6600408017349966
+      ],
+      "learned_win_share": 0.954,
+      "learned_breach_count_anytime": 0,
+      "best_simple_breach_count_anytime": 0,
+      "learned_mean_shortfall": 0.0,
+      "best_simple_mean_shortfall": 0.0,
+      "learned_mean_rebalance_fees": 0.36834935859427,
+      "best_simple_mean_rebalance_fees": 0.796659313629815,
+      "n_paths": 2000
+    },
+    {
+      "floor": 95.0,
+      "cost_bps": 0.0,
+      "best_simple": "equal_weight",
+      "learned_mean_terminal_wealth": 100.24799297229762,
+      "best_simple_mean_terminal_wealth": 100.28304546462171,
+      "edge": -0.03505249232409899,
+      "edge_ci95": [
+        -0.04868915454797207,
+        -0.022358452906999452
+      ],
+      "learned_win_share": 0.4695,
+      "learned_breach_count_anytime": 0,
+      "best_simple_breach_count_anytime": 0,
+      "learned_mean_shortfall": 0.0,
+      "best_simple_mean_shortfall": 0.0,
+      "learned_mean_rebalance_fees": 0.0,
+      "best_simple_mean_rebalance_fees": 0.0,
+      "n_paths": 2000
+    },
+    {
+      "floor": 95.0,
+      "cost_bps": 5.0,
+      "best_simple": "equal_weight",
+      "learned_mean_terminal_wealth": 100.23650262072843,
+      "best_simple_mean_terminal_wealth": 100.2591725516346,
+      "edge": -0.022669930906168416,
+      "edge_ci95": [
+        -0.036205221044093724,
+        -0.010069381228476084
+      ],
+      "learned_win_share": 0.49,
+      "learned_breach_count_anytime": 0,
+      "best_simple_breach_count_anytime": 0,
+      "learned_mean_shortfall": 0.0,
+      "best_simple_mean_shortfall": 0.0,
+      "learned_mean_rebalance_fees": 0.006030766977962691,
+      "best_simple_mean_rebalance_fees": 0.013067319217549318,
+      "n_paths": 2000
+    },
+    {
+      "floor": 95.0,
+      "cost_bps": 10.0,
+      "best_simple": "equal_weight",
+      "learned_mean_terminal_wealth": 100.22502664021683,
+      "best_simple_mean_terminal_wealth": 100.2353700545083,
+      "edge": -0.010343414291466296,
+      "edge_ci95": [
+        -0.023777921256541434,
+        0.002165687618326198
+      ],
+      "learned_win_share": 0.51,
+      "learned_breach_count_anytime": 0,
+      "best_simple_breach_count_anytime": 0,
+      "learned_mean_shortfall": 0.0,
+      "best_simple_mean_shortfall": 0.0,
+      "learned_mean_rebalance_fees": 0.012059722777247376,
+      "best_simple_mean_rebalance_fees": 0.02611734172274582,
+      "n_paths": 2000
+    },
+    {
+      "floor": 95.0,
+      "cost_bps": 20.0,
+      "best_simple": "equal_weight",
+      "learned_mean_terminal_wealth": 100.20211129547761,
+      "best_simple_mean_terminal_wealth": 100.18795178065254,
+      "edge": 0.014159514825066914,
+      "edge_ci95": [
+        0.0009321782821749211,
+        0.026555611768907434
+      ],
+      "learned_win_share": 0.565,
+      "learned_breach_count_anytime": 0,
+      "best_simple_breach_count_anytime": 0,
+      "learned_mean_shortfall": 0.0,
+      "best_simple_mean_shortfall": 0.0,
+      "learned_mean_rebalance_fees": 0.024118603193569888,
+      "best_simple_mean_rebalance_fees": 0.05218914350571121,
+      "n_paths": 2000
+    },
+    {
+      "floor": 95.0,
+      "cost_bps": 50.0,
+      "best_simple": "equal_weight",
+      "learned_mean_terminal_wealth": 100.1335769518149,
+      "best_simple_mean_terminal_wealth": 100.04684912760048,
+      "edge": 0.086727824214426,
+      "edge_ci95": [
+        0.07407860776548962,
+        0.09869191465437926
+      ],
+      "learned_win_share": 0.66,
+      "learned_breach_count_anytime": 0,
+      "best_simple_breach_count_anytime": 0,
+      "learned_mean_shortfall": 0.0,
+      "best_simple_mean_shortfall": 0.0,
+      "learned_mean_rebalance_fees": 0.0603839292559716,
+      "best_simple_mean_rebalance_fees": 0.13051699961025526,
+      "n_paths": 2000
+    },
+    {
+      "floor": 95.0,
+      "cost_bps": 100.0,
+      "best_simple": "equal_weight",
+      "learned_mean_terminal_wealth": 100.01982660053231,
+      "best_simple_mean_terminal_wealth": 99.81445152922207,
+      "edge": 0.20537507131022967,
+      "edge_ci95": [
+        0.19335746753029157,
+        0.21655183522957916
+      ],
+      "learned_win_share": 0.8135,
+      "learned_breach_count_anytime": 0,
+      "best_simple_breach_count_anytime": 0,
+      "learned_mean_shortfall": 0.0,
+      "best_simple_mean_shortfall": 0.0,
+      "learned_mean_rebalance_fees": 0.1213607526653898,
+      "best_simple_mean_rebalance_fees": 0.2625413770624689,
+      "n_paths": 2000
+    },
+    {
+      "floor": 95.0,
+      "cost_bps": 200.0,
+      "best_simple": "equal_weight",
+      "learned_mean_terminal_wealth": 99.7939764379379,
+      "best_simple_mean_terminal_wealth": 99.35926843876057,
+      "edge": 0.43470799917732766,
+      "edge_ci95": [
+        0.4242421532497205,
+        0.444471587099337
+      ],
+      "learned_win_share": 0.954,
+      "learned_breach_count_anytime": 0,
+      "best_simple_breach_count_anytime": 0,
+      "learned_mean_shortfall": 0.0,
+      "best_simple_mean_shortfall": 0.0,
+      "learned_mean_rebalance_fees": 0.24551964369680873,
+      "best_simple_mean_rebalance_fees": 0.5333906581495527,
+      "n_paths": 2000
+    },
+    {
+      "floor": 97.5,
+      "cost_bps": 0.0,
+      "best_simple": "equal_weight",
+      "learned_mean_terminal_wealth": 100.2079754941937,
+      "best_simple_mean_terminal_wealth": 100.22585423932821,
+      "edge": -0.017878745134509082,
+      "edge_ci95": [
+        -0.024804111232904356,
+        -0.01147046960148247
+      ],
+      "learned_win_share": 0.466,
+      "learned_breach_count_anytime": 0,
+      "best_simple_breach_count_anytime": 0,
+      "learned_mean_shortfall": 0.0,
+      "best_simple_mean_shortfall": 0.0,
+      "learned_mean_rebalance_fees": 0.0,
+      "best_simple_mean_rebalance_fees": 0.0,
+      "n_paths": 2000
+    },
+    {
+      "floor": 97.5,
+      "cost_bps": 5.0,
+      "best_simple": "equal_weight",
+      "learned_mean_terminal_wealth": 100.2021419517755,
+      "best_simple_mean_terminal_wealth": 100.2137050766547,
+      "edge": -0.01156312487920713,
+      "edge_ci95": [
+        -0.0184288670574308,
+        -0.005191087194449882
+      ],
+      "learned_win_share": 0.489,
+      "learned_breach_count_anytime": 0,
+      "best_simple_breach_count_anytime": 0,
+      "learned_mean_shortfall": 0.0,
+      "best_simple_mean_shortfall": 0.0,
+      "learned_mean_rebalance_fees": 0.003028020824021834,
+      "best_simple_mean_rebalance_fees": 0.006585593652298227,
+      "n_paths": 2000
+    },
+    {
+      "floor": 97.5,
+      "cost_bps": 10.0,
+      "best_simple": "equal_weight",
+      "learned_mean_terminal_wealth": 100.1963163951337,
+      "best_simple_mean_terminal_wealth": 100.20159256994349,
+      "edge": -0.005276174809803607,
+      "edge_ci95": [
+        -0.012082912551910397,
+        0.0010652150479191589
+      ],
+      "learned_win_share": 0.5085,
+      "learned_breach_count_anytime": 0,
+      "best_simple_breach_count_anytime": 0,
+      "learned_mean_shortfall": 0.0,
+      "best_simple_mean_shortfall": 0.0,
+      "learned_mean_rebalance_fees": 0.0060543399146986,
+      "best_simple_mean_rebalance_fees": 0.013161300379652765,
+      "n_paths": 2000
+    },
+    {
+      "floor": 97.5,
+      "cost_bps": 20.0,
+      "best_simple": "equal_weight",
+      "learned_mean_terminal_wealth": 100.18468585370059,
+      "best_simple_mean_terminal_wealth": 100.17746579147256,
+      "edge": 0.007220062228043147,
+      "edge_ci95": [
+        0.0005295070090706662,
+        0.01350050066514916
+      ],
+      "learned_win_share": 0.5655,
+      "learned_breach_count_anytime": 0,
+      "best_simple_breach_count_anytime": 0,
+      "learned_mean_shortfall": 0.0,
+      "best_simple_mean_shortfall": 0.0,
+      "learned_mean_rebalance_fees": 0.012105213725628556,
+      "best_simple_mean_rebalance_fees": 0.026294324623006685,
+      "n_paths": 2000
+    },
+    {
+      "floor": 97.5,
+      "cost_bps": 50.0,
+      "best_simple": "equal_weight",
+      "learned_mean_terminal_wealth": 100.14990746580277,
+      "best_simple_mean_terminal_wealth": 100.1056749891318,
+      "edge": 0.04423247667097851,
+      "edge_ci95": [
+        0.03780072099457158,
+        0.050312938221109174
+      ],
+      "learned_win_share": 0.6605,
+      "learned_breach_count_anytime": 0,
+      "best_simple_breach_count_anytime": 0,
+      "learned_mean_shortfall": 0.0,
+      "best_simple_mean_shortfall": 0.0,
+      "learned_mean_rebalance_fees": 0.030294603725847965,
+      "best_simple_mean_rebalance_fees": 0.06574020959684693,
+      "n_paths": 2000
+    },
+    {
+      "floor": 97.5,
+      "cost_bps": 100.0,
+      "best_simple": "equal_weight",
+      "learned_mean_terminal_wealth": 100.09217344804291,
+      "best_simple_mean_terminal_wealth": 99.98739005330633,
+      "edge": 0.10478339473659727,
+      "edge_ci95": [
+        0.09868109661212629,
+        0.11044757249205621
+      ],
+      "learned_win_share": 0.8175,
+      "learned_breach_count_anytime": 0,
+      "best_simple_breach_count_anytime": 0,
+      "learned_mean_shortfall": 0.0,
+      "best_simple_mean_shortfall": 0.0,
+      "learned_mean_rebalance_fees": 0.06088364681550792,
+      "best_simple_mean_rebalance_fees": 0.13225663216545883,
+      "n_paths": 2000
+    },
+    {
+      "floor": 97.5,
+      "cost_bps": 200.0,
+      "best_simple": "equal_weight",
+      "learned_mean_terminal_wealth": 99.97747515377071,
+      "best_simple_mean_terminal_wealth": 99.75552448160798,
+      "edge": 0.22195067216273703,
+      "edge_ci95": [
+        0.21662780621849367,
+        0.22691422625505595
+      ],
+      "learned_win_share": 0.9545,
+      "learned_breach_count_anytime": 0,
+      "best_simple_breach_count_anytime": 0,
+      "learned_mean_shortfall": 0.0,
+      "best_simple_mean_shortfall": 0.0,
+      "learned_mean_rebalance_fees": 0.12321862377440104,
+      "best_simple_mean_rebalance_fees": 0.2688550185425698,
+      "n_paths": 2000
+    }
+  ],
+  "per_floor": [
+    {
+      "floor": 80.0,
+      "crossings": [
+        {
+          "cost_bps": 14.002878348745774,
+          "kind": "interpolated",
+          "direction": "up",
+          "bracket_bps": [
+            10.0,
+            20.0
+          ]
+        }
+      ],
+      "edge_monotone_nondecreasing": true,
+      "edge_at_20bps": 0.0570494871540705,
+      "edge_ci95_at_20bps": [
+        0.0053829467698969825,
+        0.10577903427699417
+      ],
+      "best_simple_at_20bps": "equal_weight",
+      "learned_mean_at_20bps": 100.30772479314403,
+      "best_simple_mean_at_20bps": 100.25067530598996
+    },
+    {
+      "floor": 85.0,
+      "crossings": [
+        {
+          "cost_bps": 14.103725776928263,
+          "kind": "interpolated",
+          "direction": "up",
+          "bracket_bps": [
+            10.0,
+            20.0
+          ]
+        }
+      ],
+      "edge_monotone_nondecreasing": true,
+      "edge_at_20bps": 0.04241530211350441,
+      "edge_ci95_at_20bps": [
+        0.003428843110929381,
+        0.07902907931496075
+      ],
+      "best_simple_at_20bps": "equal_weight",
+      "learned_mean_at_20bps": 100.27225213517085,
+      "best_simple_mean_at_20bps": 100.22983683305735
+    },
+    {
+      "floor": 90.0,
+      "crossings": [
+        {
+          "cost_bps": 14.168892486213293,
+          "kind": "interpolated",
+          "direction": "up",
+          "bracket_bps": [
+            10.0,
+            20.0
+          ]
+        }
+      ],
+      "edge_monotone_nondecreasing": true,
+      "edge_at_20bps": 0.028185777991570952,
+      "edge_ci95_at_20bps": [
+        0.0020215634597776913,
+        0.052737138678024736
+      ],
+      "best_simple_at_20bps": "equal_weight",
+      "learned_mean_at_20bps": 100.23706843192147,
+      "best_simple_mean_at_20bps": 100.20888265392993
+    },
+    {
+      "floor": 92.5,
+      "crossings": [
+        {
+          "cost_bps": 14.19806045103125,
+          "kind": "interpolated",
+          "direction": "up",
+          "bracket_bps": [
+            10.0,
+            20.0
+          ]
+        }
+      ],
+      "edge_monotone_nondecreasing": true,
+      "edge_at_20bps": 0.021147918558839785,
+      "edge_ci95_at_20bps": [
+        0.0014350765497857943,
+        0.0396332382854111
+      ],
+      "best_simple_at_20bps": "equal_weight",
+      "learned_mean_at_20bps": 100.2195637847281,
+      "best_simple_mean_at_20bps": 100.19841586616927
+    },
+    {
+      "floor": 95.0,
+      "crossings": [
+        {
+          "cost_bps": 14.221297071168172,
+          "kind": "interpolated",
+          "direction": "up",
+          "bracket_bps": [
+            10.0,
+            20.0
+          ]
+        }
+      ],
+      "edge_monotone_nondecreasing": true,
+      "edge_at_20bps": 0.014159514825066914,
+      "edge_ci95_at_20bps": [
+        0.0009321782821749211,
+        0.026555611768907434
+      ],
+      "best_simple_at_20bps": "equal_weight",
+      "learned_mean_at_20bps": 100.20211129547761,
+      "best_simple_mean_at_20bps": 100.18795178065254
+    },
+    {
+      "floor": 97.5,
+      "crossings": [
+        {
+          "cost_bps": 14.22221088942528,
+          "kind": "interpolated",
+          "direction": "up",
+          "bracket_bps": [
+            10.0,
+            20.0
+          ]
+        }
+      ],
+      "edge_monotone_nondecreasing": true,
+      "edge_at_20bps": 0.007220062228043147,
+      "edge_ci95_at_20bps": [
+        0.0005295070090706662,
+        0.01350050066514916
+      ],
+      "best_simple_at_20bps": "equal_weight",
+      "learned_mean_at_20bps": 100.18468585370059,
+      "best_simple_mean_at_20bps": 100.17746579147256
+    }
+  ],
+  "summary": {
+    "n_cells": 42,
+    "cells_learned_ahead": 24,
+    "cells_ci_above_zero": 24,
+    "cells_ci_below_zero": 12,
+    "cells_ci_spanning_zero": 6,
+    "largest_edge": {
+      "floor": 80.0,
+      "cost_bps": 200.0,
+      "edge": 1.6696800714997178
+    },
+    "smallest_edge": {
+      "floor": 80.0,
+      "cost_bps": 0.0,
+      "edge": -0.13406531364295793
+    },
+    "cells_with_learned_anytime_breach": 0,
+    "cells_with_best_simple_anytime_breach": 0,
+    "max_learned_anytime_breaches": 0,
+    "max_best_simple_anytime_breaches": 0
+  },
+  "anchor_floor90_cost20bps": {
+    "cost_bps": 20.0,
+    "learned_mean_terminal_wealth": 100.23706843192147,
+    "best_simple": "equal_weight",
+    "best_simple_mean_terminal_wealth": 100.20888265392993,
+    "edge": 0.028185777991570952,
+    "edge_ci95": [
+      0.0020215634597776913,
+      0.052737138678024736
+    ]
+  },
+  "frontiers_by_floor": {
+    "80.0": {
+      "grid_bps": [
+        0.0,
+        5.0,
+        10.0,
+        20.0,
+        50.0,
+        100.0,
+        200.0
+      ],
+      "simple_rules": [
+        "equal_weight",
+        "vol_parity",
+        "conservative_dynamic",
+        "risk_parity",
+        "classic_m4_mix"
+      ],
+      "learned": "jointly_learned",
+      "floor": 80.0,
+      "n_paths": 2000,
+      "n_steps": 21,
+      "n_assets": 3,
+      "n_bootstrap": 2000,
+      "bootstrap_seed": 20261225,
+      "rows": [
+        {
+          "cost_bps": 0.0,
+          "cost_rate": 0.0,
+          "arms": {
+            "equal_weight": {
+              "mean_terminal_wealth": 100.62565762641677,
+              "std_terminal_wealth": 2.357286848560696,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.0,
+              "n_paths": 2000
+            },
+            "vol_parity": {
+              "mean_terminal_wealth": 100.61997162369933,
+              "std_terminal_wealth": 2.28159603199813,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.0,
+              "n_paths": 2000
+            },
+            "conservative_dynamic": {
+              "mean_terminal_wealth": 100.61723402361145,
+              "std_terminal_wealth": 2.3050134791402814,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.0,
+              "n_paths": 2000
+            },
+            "risk_parity": {
+              "mean_terminal_wealth": 100.58835081002012,
+              "std_terminal_wealth": 2.3307412185209544,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.0,
+              "n_paths": 2000
+            },
+            "classic_m4_mix": {
+              "mean_terminal_wealth": 100.62565762641677,
+              "std_terminal_wealth": 2.357286848560696,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.0,
+              "n_paths": 2000
+            },
+            "jointly_learned": {
+              "mean_terminal_wealth": 100.49159231277382,
+              "std_terminal_wealth": 1.3128629708562571,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.0,
+              "n_paths": 2000
+            }
+          },
+          "best_simple": "equal_weight",
+          "best_simple_mean_terminal_wealth": 100.62565762641677,
+          "learned_mean_terminal_wealth": 100.49159231277382,
+          "edge": -0.13406531364295793,
+          "edge_median": -0.06997696598530467,
+          "edge_paired_se": 0.026607182625807,
+          "edge_ci95": [
+            -0.1871903931939402,
+            -0.08433034573211612
+          ],
+          "learned_win_share": 0.47,
+          "n_paths": 2000
+        },
+        {
+          "cost_bps": 5.0,
+          "cost_rate": 0.0005,
+          "arms": {
+            "equal_weight": {
+              "mean_terminal_wealth": 100.53149202283583,
+              "std_terminal_wealth": 2.3472471646639788,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.05195155721796597,
+              "n_paths": 2000
+            },
+            "vol_parity": {
+              "mean_terminal_wealth": 100.45653169911462,
+              "std_terminal_wealth": 2.2666499657912955,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.12033897346614635,
+              "n_paths": 2000
+            },
+            "conservative_dynamic": {
+              "mean_terminal_wealth": 100.463016859398,
+              "std_terminal_wealth": 2.2911936277939975,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.11127108565275354,
+              "n_paths": 2000
+            },
+            "risk_parity": {
+              "mean_terminal_wealth": 100.49444056437409,
+              "std_terminal_wealth": 2.320947311688097,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.05187080230722012,
+              "n_paths": 2000
+            },
+            "classic_m4_mix": {
+              "mean_terminal_wealth": 100.53149202283583,
+              "std_terminal_wealth": 2.3472471646639788,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.05195155721796597,
+              "n_paths": 2000
+            },
+            "jointly_learned": {
+              "mean_terminal_wealth": 100.44553617126971,
+              "std_terminal_wealth": 1.3099968536854651,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.024421836587405352,
+              "n_paths": 2000
+            }
+          },
+          "best_simple": "equal_weight",
+          "best_simple_mean_terminal_wealth": 100.53149202283583,
+          "learned_mean_terminal_wealth": 100.44553617126971,
+          "edge": -0.08595585156613819,
+          "edge_median": -0.02338794682099632,
+          "edge_paired_se": 0.026445354941030834,
+          "edge_ci95": [
+            -0.13871410016529132,
+            -0.0365449155033735
+          ],
+          "learned_win_share": 0.489,
+          "n_paths": 2000
+        },
+        {
+          "cost_bps": 10.0,
+          "cost_rate": 0.001,
+          "arms": {
+            "equal_weight": {
+              "mean_terminal_wealth": 100.43762110262536,
+              "std_terminal_wealth": 2.3372661557532703,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.10382047186620971,
+              "n_paths": 2000
+            },
+            "vol_parity": {
+              "mean_terminal_wealth": 100.29419595870942,
+              "std_terminal_wealth": 2.252067237983889,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.24005257947931977,
+              "n_paths": 2000
+            },
+            "conservative_dynamic": {
+              "mean_terminal_wealth": 100.3097812925265,
+              "std_terminal_wealth": 2.2777727103567837,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.22200849077119864,
+              "n_paths": 2000
+            },
+            "risk_parity": {
+              "mean_terminal_wealth": 100.40081889949366,
+              "std_terminal_wealth": 2.3111826504993327,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.10365872723611116,
+              "n_paths": 2000
+            },
+            "classic_m4_mix": {
+              "mean_terminal_wealth": 100.43762110262536,
+              "std_terminal_wealth": 2.3372661557532703,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.10382047186620971,
+              "n_paths": 2000
+            },
+            "jointly_learned": {
+              "mean_terminal_wealth": 100.39954247587477,
+              "std_terminal_wealth": 1.307141500417087,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.04883328104019526,
+              "n_paths": 2000
+            }
+          },
+          "best_simple": "equal_weight",
+          "best_simple_mean_terminal_wealth": 100.43762110262536,
+          "learned_mean_terminal_wealth": 100.39954247587477,
+          "edge": -0.038078626750604576,
+          "edge_median": 0.02310083933000584,
+          "edge_paired_se": 0.026284665065547344,
+          "edge_ci95": [
+            -0.09047061006051203,
+            0.011050839742346146
+          ],
+          "learned_win_share": 0.513,
+          "n_paths": 2000
+        },
+        {
+          "cost_bps": 20.0,
+          "cost_rate": 0.002,
+          "arms": {
+            "equal_weight": {
+              "mean_terminal_wealth": 100.25067530598996,
+              "std_terminal_wealth": 2.3174166279692536,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.207378604454336,
+              "n_paths": 2000
+            },
+            "vol_parity": {
+              "mean_terminal_wealth": 99.97274614470788,
+              "std_terminal_wealth": 2.2239905674556737,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.4776839538920085,
+              "n_paths": 2000
+            },
+            "conservative_dynamic": {
+              "mean_terminal_wealth": 100.00616477291821,
+              "std_terminal_wealth": 2.252121614610955,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.44196499597678013,
+              "n_paths": 2000
+            },
+            "risk_parity": {
+              "mean_terminal_wealth": 100.21437364876707,
+              "std_terminal_wealth": 2.291784175992213,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.20705497286898253,
+              "n_paths": 2000
+            },
+            "classic_m4_mix": {
+              "mean_terminal_wealth": 100.25067530598996,
+              "std_terminal_wealth": 2.3174166279692536,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.207378604454336,
+              "n_paths": 2000
+            },
+            "jointly_learned": {
+              "mean_terminal_wealth": 100.30772479314403,
+              "std_terminal_wealth": 1.3014607692309494,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.09764220012678138,
+              "n_paths": 2000
+            }
+          },
+          "best_simple": "equal_weight",
+          "best_simple_mean_terminal_wealth": 100.25067530598996,
+          "learned_mean_terminal_wealth": 100.30772479314403,
+          "edge": 0.0570494871540705,
+          "edge_median": 0.11588082934481747,
+          "edge_paired_se": 0.025965446272700622,
+          "edge_ci95": [
+            0.0053829467698969825,
+            0.10577903427699417
+          ],
+          "learned_win_share": 0.5645,
+          "n_paths": 2000
+        },
+        {
+          "cost_bps": 50.0,
+          "cost_rate": 0.005,
+          "arms": {
+            "equal_weight": {
+              "mean_terminal_wealth": 99.69524979124058,
+              "std_terminal_wealth": 2.258809155951441,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.5176127930739012,
+              "n_paths": 2000
+            },
+            "vol_parity": {
+              "mean_terminal_wealth": 99.03287045226305,
+              "std_terminal_wealth": 2.1487225017942637,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 1.1774618301052298,
+              "n_paths": 2000
+            },
+            "conservative_dynamic": {
+              "mean_terminal_wealth": 99.11677822572992,
+              "std_terminal_wealth": 2.18405701457232,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 1.090908859587335,
+              "n_paths": 2000
+            },
+            "risk_parity": {
+              "mean_terminal_wealth": 99.66042578851693,
+              "std_terminal_wealth": 2.234567584808749,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.5168083504175017,
+              "n_paths": 2000
+            },
+            "classic_m4_mix": {
+              "mean_terminal_wealth": 99.69524979124058,
+              "std_terminal_wealth": 2.258809155951441,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.5176127930739012,
+              "n_paths": 2000
+            },
+            "jointly_learned": {
+              "mean_terminal_wealth": 100.03339492561368,
+              "std_terminal_wealth": 1.284634429445225,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.24418975581075184,
+              "n_paths": 2000
+            }
+          },
+          "best_simple": "equal_weight",
+          "best_simple_mean_terminal_wealth": 99.69524979124058,
+          "learned_mean_terminal_wealth": 100.03339492561368,
+          "edge": 0.3381451343730862,
+          "edge_median": 0.39566384070435134,
+          "edge_paired_se": 0.025026032052188632,
+          "edge_ci95": [
+            0.2884092199037661,
+            0.3849686509841719
+          ],
+          "learned_win_share": 0.66,
+          "n_paths": 2000
+        },
+        {
+          "cost_bps": 100.0,
+          "cost_rate": 0.01,
+          "arms": {
+            "equal_weight": {
+              "mean_terminal_wealth": 98.7840695576632,
+              "std_terminal_wealth": 2.163735467452623,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 1.0368889696009673,
+              "n_paths": 2000
+            },
+            "vol_parity": {
+              "mean_terminal_wealth": 97.54134321513172,
+              "std_terminal_wealth": 2.0494788773945922,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 2.3052991939245473,
+              "n_paths": 2000
+            },
+            "conservative_dynamic": {
+              "mean_terminal_wealth": 97.69996881060278,
+              "std_terminal_wealth": 2.0965390301398417,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 2.1409613154982035,
+              "n_paths": 2000
+            },
+            "risk_parity": {
+              "mean_terminal_wealth": 98.75148247333942,
+              "std_terminal_wealth": 2.1415707736883647,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 1.035360840852468,
+              "n_paths": 2000
+            },
+            "classic_m4_mix": {
+              "mean_terminal_wealth": 98.7840695576632,
+              "std_terminal_wealth": 2.163735467452623,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 1.0368889696009673,
+              "n_paths": 2000
+            },
+            "jointly_learned": {
+              "mean_terminal_wealth": 99.57914624894404,
+              "std_terminal_wealth": 1.2571093912133313,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.48961850118487765,
+              "n_paths": 2000
+            }
+          },
+          "best_simple": "equal_weight",
+          "best_simple_mean_terminal_wealth": 98.7840695576632,
+          "learned_mean_terminal_wealth": 99.57914624894404,
+          "edge": 0.7950766912808285,
+          "edge_median": 0.8473198819641539,
+          "edge_paired_se": 0.02351526921996607,
+          "edge_ci95": [
+            0.7478370407815155,
+            0.838859544943478
+          ],
+          "learned_win_share": 0.812,
+          "n_paths": 2000
+        },
+        {
+          "cost_bps": 200.0,
+          "cost_rate": 0.02,
+          "arms": {
+            "equal_weight": {
+              "mean_terminal_wealth": 97.01129074511125,
+              "std_terminal_wealth": 1.980897043762322,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 2.0895717592469993,
+              "n_paths": 2000
+            },
+            "vol_parity": {
+              "mean_terminal_wealth": 94.81472598298056,
+              "std_terminal_wealth": 1.923451286801395,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 4.432600310716588,
+              "n_paths": 2000
+            },
+            "conservative_dynamic": {
+              "mean_terminal_wealth": 95.0905128843124,
+              "std_terminal_wealth": 1.9907780434782585,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 4.137042441320374,
+              "n_paths": 2000
+            },
+            "risk_parity": {
+              "mean_terminal_wealth": 96.98273002064948,
+              "std_terminal_wealth": 1.9623413661110891,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 2.0868653252774307,
+              "n_paths": 2000
+            },
+            "classic_m4_mix": {
+              "mean_terminal_wealth": 97.01129074511125,
+              "std_terminal_wealth": 1.980897043762322,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 2.0895717592469993,
+              "n_paths": 2000
+            },
+            "jointly_learned": {
+              "mean_terminal_wealth": 98.68097081661097,
+              "std_terminal_wealth": 1.2036097243296355,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.9859294686910239,
+              "n_paths": 2000
+            }
+          },
+          "best_simple": "equal_weight",
+          "best_simple_mean_terminal_wealth": 97.01129074511125,
+          "learned_mean_terminal_wealth": 98.68097081661097,
+          "edge": 1.6696800714997178,
+          "edge_median": 1.7054843682674843,
+          "edge_paired_se": 0.020659718021760816,
+          "edge_ci95": [
+            1.6283130788936655,
+            1.7081251921558491
+          ],
+          "learned_win_share": 0.951,
+          "n_paths": 2000
+        }
+      ],
+      "crossings": [
+        {
+          "cost_bps": 14.002878348745774,
+          "kind": "interpolated",
+          "direction": "up",
+          "bracket_bps": [
+            10.0,
+            20.0
+          ]
+        }
+      ],
+      "edge_monotone_nondecreasing": true,
+      "edge_monotone_nonincreasing": false,
+      "anchor_20bps": {
+        "cost_bps": 20.0,
+        "learned_mean_terminal_wealth": 100.30772479314403,
+        "best_simple": "equal_weight",
+        "best_simple_mean_terminal_wealth": 100.25067530598996,
+        "edge": 0.0570494871540705,
+        "edge_ci95": [
+          0.0053829467698969825,
+          0.10577903427699417
+        ]
+      }
+    },
+    "85.0": {
+      "grid_bps": [
+        0.0,
+        5.0,
+        10.0,
+        20.0,
+        50.0,
+        100.0,
+        200.0
+      ],
+      "simple_rules": [
+        "equal_weight",
+        "vol_parity",
+        "conservative_dynamic",
+        "risk_parity",
+        "classic_m4_mix"
+      ],
+      "learned": "jointly_learned",
+      "floor": 85.0,
+      "n_paths": 2000,
+      "n_steps": 21,
+      "n_assets": 3,
+      "n_bootstrap": 2000,
+      "bootstrap_seed": 20261225,
+      "rows": [
+        {
+          "cost_bps": 0.0,
+          "cost_rate": 0.0,
+          "arms": {
+            "equal_weight": {
+              "mean_terminal_wealth": 100.51181036579572,
+              "std_terminal_wealth": 1.773474722506499,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.0,
+              "n_paths": 2000
+            },
+            "vol_parity": {
+              "mean_terminal_wealth": 100.50746588277549,
+              "std_terminal_wealth": 1.7153726084319556,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.0,
+              "n_paths": 2000
+            },
+            "conservative_dynamic": {
+              "mean_terminal_wealth": 100.50559874741462,
+              "std_terminal_wealth": 1.7343832726087736,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.0,
+              "n_paths": 2000
+            },
+            "risk_parity": {
+              "mean_terminal_wealth": 100.48392892219958,
+              "std_terminal_wealth": 1.7539300504274165,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.0,
+              "n_paths": 2000
+            },
+            "classic_m4_mix": {
+              "mean_terminal_wealth": 100.51181036579572,
+              "std_terminal_wealth": 1.773474722506499,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.0,
+              "n_paths": 2000
+            },
+            "jointly_learned": {
+              "mean_terminal_wealth": 100.40970876607767,
+              "std_terminal_wealth": 0.9816002556936193,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.0,
+              "n_paths": 2000
+            }
+          },
+          "best_simple": "equal_weight",
+          "best_simple_mean_terminal_wealth": 100.51181036579572,
+          "learned_mean_terminal_wealth": 100.40970876607767,
+          "edge": -0.10210159971802614,
+          "edge_median": -0.05334997058215407,
+          "edge_paired_se": 0.020120072063551108,
+          "edge_ci95": [
+            -0.14230551196847313,
+            -0.06454601708682692
+          ],
+          "learned_win_share": 0.469,
+          "n_paths": 2000
+        },
+        {
+          "cost_bps": 5.0,
+          "cost_rate": 0.0005,
+          "arms": {
+            "equal_weight": {
+              "mean_terminal_wealth": 100.44100603621533,
+              "std_terminal_wealth": 1.7654827380621407,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.03902821741083102,
+              "n_paths": 2000
+            },
+            "vol_parity": {
+              "mean_terminal_wealth": 100.38466980185238,
+              "std_terminal_wealth": 1.7037473438150632,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.09033266003151431,
+              "n_paths": 2000
+            },
+            "conservative_dynamic": {
+              "mean_terminal_wealth": 100.38972968066454,
+              "std_terminal_wealth": 1.7235813684118408,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.08352981810505133,
+              "n_paths": 2000
+            },
+            "risk_parity": {
+              "mean_terminal_wealth": 100.41330632738335,
+              "std_terminal_wealth": 1.7460976729496973,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.038964075361728974,
+              "n_paths": 2000
+            },
+            "classic_m4_mix": {
+              "mean_terminal_wealth": 100.44100603621533,
+              "std_terminal_wealth": 1.7654827380621407,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.03902821741083102,
+              "n_paths": 2000
+            },
+            "jointly_learned": {
+              "mean_terminal_wealth": 100.37528141806969,
+              "std_terminal_wealth": 0.9794626258695512,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.018231432454054192,
+              "n_paths": 2000
+            }
+          },
+          "best_simple": "equal_weight",
+          "best_simple_mean_terminal_wealth": 100.44100603621533,
+          "learned_mean_terminal_wealth": 100.37528141806969,
+          "edge": -0.06572461814564562,
+          "edge_median": -0.017949277711700518,
+          "edge_paired_se": 0.019988937285990747,
+          "edge_ci95": [
+            -0.10559920262149543,
+            -0.02840750639873028
+          ],
+          "learned_win_share": 0.49,
+          "n_paths": 2000
+        },
+        {
+          "cost_bps": 10.0,
+          "cost_rate": 0.001,
+          "arms": {
+            "equal_weight": {
+              "mean_terminal_wealth": 100.3704191295286,
+              "std_terminal_wealth": 1.757549046731305,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.07799802596495772,
+              "n_paths": 2000
+            },
+            "vol_parity": {
+              "mean_terminal_wealth": 100.26270674061466,
+              "std_terminal_wealth": 1.6924583697214677,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.180202131485473,
+              "n_paths": 2000
+            },
+            "conservative_dynamic": {
+              "mean_terminal_wealth": 100.27459533506344,
+              "std_terminal_wealth": 1.7131111986761471,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.1666668237469125,
+              "n_paths": 2000
+            },
+            "risk_parity": {
+              "mean_terminal_wealth": 100.34290042920635,
+              "std_terminal_wealth": 1.7383224970832238,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.07786991308679424,
+              "n_paths": 2000
+            },
+            "classic_m4_mix": {
+              "mean_terminal_wealth": 100.3704191295286,
+              "std_terminal_wealth": 1.757549046731305,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.07799802596495772,
+              "n_paths": 2000
+            },
+            "jointly_learned": {
+              "mean_terminal_wealth": 100.34089866252957,
+              "std_terminal_wealth": 0.9773336017733768,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.03645689509782394,
+              "n_paths": 2000
+            }
+          },
+          "best_simple": "equal_weight",
+          "best_simple_mean_terminal_wealth": 100.3704191295286,
+          "learned_mean_terminal_wealth": 100.34089866252957,
+          "edge": -0.02952046699902447,
+          "edge_median": 0.016623235368221856,
+          "edge_paired_se": 0.019858965902426834,
+          "edge_ci95": [
+            -0.06909630522677838,
+            0.007553252796683012
+          ],
+          "learned_win_share": 0.5125,
+          "n_paths": 2000
+        },
+        {
+          "cost_bps": 20.0,
+          "cost_rate": 0.002,
+          "arms": {
+            "equal_weight": {
+              "mean_terminal_wealth": 100.22983683305735,
+              "std_terminal_wealth": 1.7418464274692693,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.1558206708785954,
+              "n_paths": 2000
+            },
+            "vol_parity": {
+              "mean_terminal_wealth": 100.02119599654453,
+              "std_terminal_wealth": 1.6708593377705976,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.35862306606790595,
+              "n_paths": 2000
+            },
+            "conservative_dynamic": {
+              "mean_terminal_wealth": 100.04645205083438,
+              "std_terminal_wealth": 1.6931358654284807,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.33183066480335266,
+              "n_paths": 2000
+            },
+            "risk_parity": {
+              "mean_terminal_wealth": 100.20267758981693,
+              "std_terminal_wealth": 1.7229319036027613,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.1555655138151731,
+              "n_paths": 2000
+            },
+            "classic_m4_mix": {
+              "mean_terminal_wealth": 100.22983683305735,
+              "std_terminal_wealth": 1.7418464274692693,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.1558206708785954,
+              "n_paths": 2000
+            },
+            "jointly_learned": {
+              "mean_terminal_wealth": 100.27225213517085,
+              "std_terminal_wealth": 0.9730995907420685,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.07290437753324418,
+              "n_paths": 2000
+            }
+          },
+          "best_simple": "equal_weight",
+          "best_simple_mean_terminal_wealth": 100.22983683305735,
+          "learned_mean_terminal_wealth": 100.27225213517085,
+          "edge": 0.04241530211350441,
+          "edge_median": 0.0869874039582541,
+          "edge_paired_se": 0.019602343679329955,
+          "edge_ci95": [
+            0.003428843110929381,
+            0.07902907931496075
+          ],
+          "learned_win_share": 0.5635,
+          "n_paths": 2000
+        },
+        {
+          "cost_bps": 50.0,
+          "cost_rate": 0.005,
+          "arms": {
+            "equal_weight": {
+              "mean_terminal_wealth": 99.81198948122017,
+              "std_terminal_wealth": 1.6959088664754347,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.3891705599250597,
+              "n_paths": 2000
+            },
+            "vol_parity": {
+              "mean_terminal_wealth": 99.31477891188143,
+              "std_terminal_wealth": 1.6133616311144976,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.8843638680163066,
+              "n_paths": 2000
+            },
+            "conservative_dynamic": {
+              "mean_terminal_wealth": 99.3778844629446,
+              "std_terminal_wealth": 1.6404018257733817,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.8194246927659585,
+              "n_paths": 2000
+            },
+            "risk_parity": {
+              "mean_terminal_wealth": 99.78587953941884,
+              "std_terminal_wealth": 1.677918931281705,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.388553112121797,
+              "n_paths": 2000
+            },
+            "classic_m4_mix": {
+              "mean_terminal_wealth": 99.81198948122017,
+              "std_terminal_wealth": 1.6959088664754347,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.3891705599250597,
+              "n_paths": 2000
+            },
+            "jointly_learned": {
+              "mean_terminal_wealth": 100.06707531375764,
+              "std_terminal_wealth": 0.9605728592224839,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.18240757454497097,
+              "n_paths": 2000
+            }
+          },
+          "best_simple": "equal_weight",
+          "best_simple_mean_terminal_wealth": 99.81198948122017,
+          "learned_mean_terminal_wealth": 100.06707531375764,
+          "edge": 0.25508583253746997,
+          "edge_median": 0.2981153543015722,
+          "edge_paired_se": 0.01885598706681825,
+          "edge_ci95": [
+            0.2176602104682754,
+            0.29031111462270526
+          ],
+          "learned_win_share": 0.6605,
+          "n_paths": 2000
+        },
+        {
+          "cost_bps": 100.0,
+          "cost_rate": 0.01,
+          "arms": {
+            "equal_weight": {
+              "mean_terminal_wealth": 99.12569720418813,
+              "std_terminal_wealth": 1.6223797099379411,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.7806169994504043,
+              "n_paths": 2000
+            },
+            "vol_parity": {
+              "mean_terminal_wealth": 98.19261830876476,
+              "std_terminal_wealth": 1.5383560156942815,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 1.732984693658087,
+              "n_paths": 2000
+            },
+            "conservative_dynamic": {
+              "mean_terminal_wealth": 98.31174243970277,
+              "std_terminal_wealth": 1.5730604498310734,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 1.6096261275289034,
+              "n_paths": 2000
+            },
+            "risk_parity": {
+              "mean_terminal_wealth": 99.10122228723955,
+              "std_terminal_wealth": 1.6058286327779643,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.7794801554824013,
+              "n_paths": 2000
+            },
+            "classic_m4_mix": {
+              "mean_terminal_wealth": 99.12569720418813,
+              "std_terminal_wealth": 1.6223797099379411,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.7806169994504043,
+              "n_paths": 2000
+            },
+            "jointly_learned": {
+              "mean_terminal_wealth": 99.72706337526749,
+              "std_terminal_wealth": 0.9401540024264047,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.3660549500588678,
+              "n_paths": 2000
+            }
+          },
+          "best_simple": "equal_weight",
+          "best_simple_mean_terminal_wealth": 99.12569720418813,
+          "learned_mean_terminal_wealth": 99.72706337526749,
+          "edge": 0.6013661710793735,
+          "edge_median": 0.6392387533717852,
+          "edge_paired_se": 0.017674666759738486,
+          "edge_ci95": [
+            0.5659553947642068,
+            0.63438830758975
+          ],
+          "learned_win_share": 0.812,
+          "n_paths": 2000
+        },
+        {
+          "cost_bps": 200.0,
+          "cost_rate": 0.02,
+          "arms": {
+            "equal_weight": {
+              "mean_terminal_wealth": 97.78761689150383,
+              "std_terminal_wealth": 1.4833700827241292,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 1.5773599028082081,
+              "n_paths": 2000
+            },
+            "vol_parity": {
+              "mean_terminal_wealth": 96.13723929436247,
+              "std_terminal_wealth": 1.443968623807228,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 3.3379548688142426,
+              "n_paths": 2000
+            },
+            "conservative_dynamic": {
+              "mean_terminal_wealth": 96.34445147243235,
+              "std_terminal_wealth": 1.4932067586760738,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 3.1158735142680913,
+              "n_paths": 2000
+            },
+            "risk_parity": {
+              "mean_terminal_wealth": 97.76621237034196,
+              "std_terminal_wealth": 1.469442768856382,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 1.5753005503018918,
+              "n_paths": 2000
+            },
+            "classic_m4_mix": {
+              "mean_terminal_wealth": 97.78761689150383,
+              "std_terminal_wealth": 1.4833700827241292,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 1.5773599028082081,
+              "n_paths": 2000
+            },
+            "jointly_learned": {
+              "mean_terminal_wealth": 99.05382703608886,
+              "std_terminal_wealth": 0.9004877221224024,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.7383188429565262,
+              "n_paths": 2000
+            }
+          },
+          "best_simple": "equal_weight",
+          "best_simple_mean_terminal_wealth": 97.78761689150383,
+          "learned_mean_terminal_wealth": 99.05382703608886,
+          "edge": 1.266210144585028,
+          "edge_median": 1.2924204598314901,
+          "edge_paired_se": 0.015485951640757578,
+          "edge_ci95": [
+            1.2353255164950754,
+            1.2949743482439369
+          ],
+          "learned_win_share": 0.954,
+          "n_paths": 2000
+        }
+      ],
+      "crossings": [
+        {
+          "cost_bps": 14.103725776928263,
+          "kind": "interpolated",
+          "direction": "up",
+          "bracket_bps": [
+            10.0,
+            20.0
+          ]
+        }
+      ],
+      "edge_monotone_nondecreasing": true,
+      "edge_monotone_nonincreasing": false,
+      "anchor_20bps": {
+        "cost_bps": 20.0,
+        "learned_mean_terminal_wealth": 100.27225213517085,
+        "best_simple": "equal_weight",
+        "best_simple_mean_terminal_wealth": 100.22983683305735,
+        "edge": 0.04241530211350441,
+        "edge_ci95": [
+          0.003428843110929381,
+          0.07902907931496075
+        ]
+      }
+    },
+    "90.0": {
+      "grid_bps": [
+        0.0,
+        5.0,
+        10.0,
+        20.0,
+        50.0,
+        100.0,
+        200.0
+      ],
+      "simple_rules": [
+        "equal_weight",
+        "vol_parity",
+        "conservative_dynamic",
+        "risk_parity",
+        "classic_m4_mix"
+      ],
+      "learned": "jointly_learned",
+      "floor": 90.0,
+      "n_paths": 2000,
+      "n_steps": 21,
+      "n_assets": 3,
+      "n_bootstrap": 2000,
+      "bootstrap_seed": 20261225,
+      "rows": [
+        {
+          "cost_bps": 0.0,
+          "cost_rate": 0.0,
+          "arms": {
+            "equal_weight": {
+              "mean_terminal_wealth": 100.39742791520871,
+              "std_terminal_wealth": 1.185284575355894,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.0,
+              "n_paths": 2000
+            },
+            "vol_parity": {
+              "mean_terminal_wealth": 100.39451338666555,
+              "std_terminal_wealth": 1.1464567610229721,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.0,
+              "n_paths": 2000
+            },
+            "conservative_dynamic": {
+              "mean_terminal_wealth": 100.39327143836746,
+              "std_terminal_wealth": 1.1591454400758483,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.0,
+              "n_paths": 2000
+            },
+            "risk_parity": {
+              "mean_terminal_wealth": 100.37878909629755,
+              "std_terminal_wealth": 1.1722187170506928,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.0,
+              "n_paths": 2000
+            },
+            "classic_m4_mix": {
+              "mean_terminal_wealth": 100.39742791520871,
+              "std_terminal_wealth": 1.185284575355894,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.0,
+              "n_paths": 2000
+            },
+            "jointly_learned": {
+              "mean_terminal_wealth": 100.32852184581506,
+              "std_terminal_wealth": 0.6532850515310815,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.0,
+              "n_paths": 2000
+            }
+          },
+          "best_simple": "equal_weight",
+          "best_simple_mean_terminal_wealth": 100.39742791520871,
+          "learned_mean_terminal_wealth": 100.32852184581506,
+          "edge": -0.06890606939364176,
+          "edge_median": -0.037764308105792566,
+          "edge_paired_se": 0.013495798465980011,
+          "edge_ci95": [
+            -0.09589904578381159,
+            -0.04372358183131037
+          ],
+          "learned_win_share": 0.4685,
+          "n_paths": 2000
+        },
+        {
+          "cost_bps": 5.0,
+          "cost_rate": 0.0005,
+          "arms": {
+            "equal_weight": {
+              "mean_terminal_wealth": 100.3500906377861,
+              "std_terminal_wealth": 1.1799416360779753,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.02604687811546249,
+              "n_paths": 2000
+            },
+            "vol_parity": {
+              "mean_terminal_wealth": 100.31247588502656,
+              "std_terminal_wealth": 1.1387071854402309,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.06029001520215467,
+              "n_paths": 2000
+            },
+            "conservative_dynamic": {
+              "mean_terminal_wealth": 100.31586154882454,
+              "std_terminal_wealth": 1.1519439249314671,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.05574522516140624,
+              "n_paths": 2000
+            },
+            "risk_parity": {
+              "mean_terminal_wealth": 100.33157373358226,
+              "std_terminal_wealth": 1.1669822930290639,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.026003446600509857,
+              "n_paths": 2000
+            },
+            "classic_m4_mix": {
+              "mean_terminal_wealth": 100.3500906377861,
+              "std_terminal_wealth": 1.1799416360779753,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.02604687811546249,
+              "n_paths": 2000
+            },
+            "jointly_learned": {
+              "mean_terminal_wealth": 100.30561850828937,
+              "std_terminal_wealth": 0.6518720051708886,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.012099510286802085,
+              "n_paths": 2000
+            }
+          },
+          "best_simple": "equal_weight",
+          "best_simple_mean_terminal_wealth": 100.3500906377861,
+          "learned_mean_terminal_wealth": 100.30561850828937,
+          "edge": -0.04447212949673277,
+          "edge_median": -0.013863449990715537,
+          "edge_paired_se": 0.013407801167995576,
+          "edge_ci95": [
+            -0.07124444187051175,
+            -0.01945564189273523
+          ],
+          "learned_win_share": 0.4895,
+          "n_paths": 2000
+        },
+        {
+          "cost_bps": 10.0,
+          "cost_rate": 0.001,
+          "arms": {
+            "equal_weight": {
+              "mean_terminal_wealth": 100.30289481089213,
+              "std_terminal_wealth": 1.1746377208484877,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.05205829254568431,
+              "n_paths": 2000
+            },
+            "vol_parity": {
+              "mean_terminal_wealth": 100.23098763474913,
+              "std_terminal_wealth": 1.131181513318882,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.12027735668215322,
+              "n_paths": 2000
+            },
+            "conservative_dynamic": {
+              "mean_terminal_wealth": 100.23893566910291,
+              "std_terminal_wealth": 1.1449633912611863,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.11123439664701326,
+              "n_paths": 2000
+            },
+            "risk_parity": {
+              "mean_terminal_wealth": 100.28449936288311,
+              "std_terminal_wealth": 1.161784180044583,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.05197152352086108,
+              "n_paths": 2000
+            },
+            "classic_m4_mix": {
+              "mean_terminal_wealth": 100.30289481089213,
+              "std_terminal_wealth": 1.1746377208484877,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.05205829254568431,
+              "n_paths": 2000
+            },
+            "jointly_learned": {
+              "mean_terminal_wealth": 100.28274366845318,
+              "std_terminal_wealth": 0.6504646370312357,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.024195942346029547,
+              "n_paths": 2000
+            }
+          },
+          "best_simple": "equal_weight",
+          "best_simple_mean_terminal_wealth": 100.30289481089213,
+          "learned_mean_terminal_wealth": 100.28274366845318,
+          "edge": -0.02015114243894805,
+          "edge_median": 0.010300591060406816,
+          "edge_paired_se": 0.013320584350637547,
+          "edge_ci95": [
+            -0.04671166389565101,
+            0.004681544179642766
+          ],
+          "learned_win_share": 0.511,
+          "n_paths": 2000
+        },
+        {
+          "cost_bps": 20.0,
+          "cost_rate": 0.002,
+          "arms": {
+            "equal_weight": {
+              "mean_terminal_wealth": 100.20888265392993,
+              "std_terminal_wealth": 1.164139777548477,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.10401794729028878,
+              "n_paths": 2000
+            },
+            "vol_parity": {
+              "mean_terminal_wealth": 100.06959901336558,
+              "std_terminal_wealth": 1.1167817890520486,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.23939591521517412,
+              "n_paths": 2000
+            },
+            "conservative_dynamic": {
+              "mean_terminal_wealth": 100.08647942439359,
+              "std_terminal_wealth": 1.1316451353331682,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.22149419657709485,
+              "n_paths": 2000
+            },
+            "risk_parity": {
+              "mean_terminal_wealth": 100.19072861348721,
+              "std_terminal_wealth": 1.1514944634316715,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.10384491983439009,
+              "n_paths": 2000
+            },
+            "classic_m4_mix": {
+              "mean_terminal_wealth": 100.20888265392993,
+              "std_terminal_wealth": 1.164139777548477,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.10401794729028878,
+              "n_paths": 2000
+            },
+            "jointly_learned": {
+              "mean_terminal_wealth": 100.23706843192147,
+              "std_terminal_wealth": 0.6476656901885807,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.04839040126061021,
+              "n_paths": 2000
+            }
+          },
+          "best_simple": "equal_weight",
+          "best_simple_mean_terminal_wealth": 100.20888265392993,
+          "learned_mean_terminal_wealth": 100.23706843192147,
+          "edge": 0.028185777991570952,
+          "edge_median": 0.0579551898670303,
+          "edge_paired_se": 0.013148375088810919,
+          "edge_ci95": [
+            0.0020215634597776913,
+            0.052737138678024736
+          ],
+          "learned_win_share": 0.5635,
+          "n_paths": 2000
+        },
+        {
+          "cost_bps": 50.0,
+          "cost_rate": 0.005,
+          "arms": {
+            "equal_weight": {
+              "mean_terminal_wealth": 99.92927588513204,
+              "std_terminal_wealth": 1.1334158853520897,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.25998994567808914,
+              "n_paths": 2000
+            },
+            "vol_parity": {
+              "mean_terminal_wealth": 99.5972824166307,
+              "std_terminal_wealth": 1.078437435613731,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.5906359919862154,
+              "n_paths": 2000
+            },
+            "conservative_dynamic": {
+              "mean_terminal_wealth": 99.63946545273446,
+              "std_terminal_wealth": 1.0964751741922436,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.5472330342724111,
+              "n_paths": 2000
+            },
+            "risk_parity": {
+              "mean_terminal_wealth": 99.91182434149117,
+              "std_terminal_wealth": 1.12138966542326,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.25957347897713223,
+              "n_paths": 2000
+            },
+            "classic_m4_mix": {
+              "mean_terminal_wealth": 99.92927588513204,
+              "std_terminal_wealth": 1.1334158853520897,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.25998994567808914,
+              "n_paths": 2000
+            },
+            "jointly_learned": {
+              "mean_terminal_wealth": 100.10049994711697,
+              "std_terminal_wealth": 0.6393830874768681,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.12112456090105089,
+              "n_paths": 2000
+            }
+          },
+          "best_simple": "equal_weight",
+          "best_simple_mean_terminal_wealth": 99.92927588513204,
+          "learned_mean_terminal_wealth": 100.10049994711697,
+          "edge": 0.17122406198492113,
+          "edge_median": 0.19980047879368357,
+          "edge_paired_se": 0.012647274718850071,
+          "edge_ci95": [
+            0.1461632392286553,
+            0.1948485260818683
+          ],
+          "learned_win_share": 0.66,
+          "n_paths": 2000
+        },
+        {
+          "cost_bps": 100.0,
+          "cost_rate": 0.01,
+          "arms": {
+            "equal_weight": {
+              "mean_terminal_wealth": 99.46937059496797,
+              "std_terminal_wealth": 1.0841604977044168,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.5222995500403178,
+              "n_paths": 2000
+            },
+            "vol_parity": {
+              "mean_terminal_wealth": 98.84608886139819,
+              "std_terminal_wealth": 1.0283586938117177,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 1.1584733016906947,
+              "n_paths": 2000
+            },
+            "conservative_dynamic": {
+              "mean_terminal_wealth": 98.92575029273965,
+              "std_terminal_wealth": 1.0515192334736863,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 1.0759886392359286,
+              "n_paths": 2000
+            },
+            "risk_parity": {
+              "mean_terminal_wealth": 99.45301609106936,
+              "std_terminal_wealth": 1.0731065022982882,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.5215330961391762,
+              "n_paths": 2000
+            },
+            "classic_m4_mix": {
+              "mean_terminal_wealth": 99.46937059496797,
+              "std_terminal_wealth": 1.0841604977044168,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.5222995500403178,
+              "n_paths": 2000
+            },
+            "jointly_learned": {
+              "mean_terminal_wealth": 99.87399739064605,
+              "std_terminal_wealth": 0.6258693783193829,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.24327485408664137,
+              "n_paths": 2000
+            }
+          },
+          "best_simple": "equal_weight",
+          "best_simple_mean_terminal_wealth": 99.46937059496797,
+          "learned_mean_terminal_wealth": 99.87399739064605,
+          "edge": 0.40462679567807025,
+          "edge_median": 0.4290365460555421,
+          "edge_paired_se": 0.011852747505303034,
+          "edge_ci95": [
+            0.3808394771313121,
+            0.4267704054962939
+          ],
+          "learned_win_share": 0.8135,
+          "n_paths": 2000
+        },
+        {
+          "cost_bps": 200.0,
+          "cost_rate": 0.02,
+          "arms": {
+            "equal_weight": {
+              "mean_terminal_wealth": 98.57056375329569,
+              "std_terminal_wealth": 0.9907902469308597,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 1.0584302926425484,
+              "n_paths": 2000
+            },
+            "vol_parity": {
+              "mean_terminal_wealth": 97.46741636414873,
+              "std_terminal_wealth": 0.965319953258447,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 2.2352634716397577,
+              "n_paths": 2000
+            },
+            "conservative_dynamic": {
+              "mean_terminal_wealth": 97.60607470044117,
+              "std_terminal_wealth": 0.9981955318894968,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 2.086671222532248,
+              "n_paths": 2000
+            },
+            "risk_parity": {
+              "mean_terminal_wealth": 98.55627341570556,
+              "std_terminal_wealth": 0.9814872569283348,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 1.057039086309302,
+              "n_paths": 2000
+            },
+            "classic_m4_mix": {
+              "mean_terminal_wealth": 98.57056375329569,
+              "std_terminal_wealth": 0.9907902469308597,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 1.0584302926425484,
+              "n_paths": 2000
+            },
+            "jointly_learned": {
+              "mean_terminal_wealth": 99.42488591582234,
+              "std_terminal_wealth": 0.5995638386334462,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.49145604940108895,
+              "n_paths": 2000
+            }
+          },
+          "best_simple": "equal_weight",
+          "best_simple_mean_terminal_wealth": 98.57056375329569,
+          "learned_mean_terminal_wealth": 99.42488591582234,
+          "edge": 0.8543221625266613,
+          "edge_median": 0.8715242310456617,
+          "edge_paired_se": 0.010376290713914112,
+          "edge_ci95": [
+            0.8336154971306731,
+            0.873650505777846
+          ],
+          "learned_win_share": 0.954,
+          "n_paths": 2000
+        }
+      ],
+      "crossings": [
+        {
+          "cost_bps": 14.168892486213293,
+          "kind": "interpolated",
+          "direction": "up",
+          "bracket_bps": [
+            10.0,
+            20.0
+          ]
+        }
+      ],
+      "edge_monotone_nondecreasing": true,
+      "edge_monotone_nonincreasing": false,
+      "anchor_20bps": {
+        "cost_bps": 20.0,
+        "learned_mean_terminal_wealth": 100.23706843192147,
+        "best_simple": "equal_weight",
+        "best_simple_mean_terminal_wealth": 100.20888265392993,
+        "edge": 0.028185777991570952,
+        "edge_ci95": [
+          0.0020215634597776913,
+          0.052737138678024736
+        ]
+      }
+    },
+    "92.5": {
+      "grid_bps": [
+        0.0,
+        5.0,
+        10.0,
+        20.0,
+        50.0,
+        100.0,
+        200.0
+      ],
+      "simple_rules": [
+        "equal_weight",
+        "vol_parity",
+        "conservative_dynamic",
+        "risk_parity",
+        "classic_m4_mix"
+      ],
+      "learned": "jointly_learned",
+      "floor": 92.5,
+      "n_paths": 2000,
+      "n_steps": 21,
+      "n_assets": 3,
+      "n_bootstrap": 2000,
+      "bootstrap_seed": 20261225,
+      "rows": [
+        {
+          "cost_bps": 0.0,
+          "cost_rate": 0.0,
+          "arms": {
+            "equal_weight": {
+              "mean_terminal_wealth": 100.34023668991522,
+              "std_terminal_wealth": 0.8911918653167209,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.0,
+              "n_paths": 2000
+            },
+            "vol_parity": {
+              "mean_terminal_wealth": 100.33803713861059,
+              "std_terminal_wealth": 0.8620010485080773,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.0,
+              "n_paths": 2000
+            },
+            "conservative_dynamic": {
+              "mean_terminal_wealth": 100.33710778384388,
+              "std_terminal_wealth": 0.871528821908045,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.0,
+              "n_paths": 2000
+            },
+            "risk_parity": {
+              "mean_terminal_wealth": 100.32621918334655,
+              "std_terminal_wealth": 0.881365371077565,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.0,
+              "n_paths": 2000
+            },
+            "classic_m4_mix": {
+              "mean_terminal_wealth": 100.34023668991522,
+              "std_terminal_wealth": 0.8911918653167209,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.0,
+              "n_paths": 2000
+            },
+            "jointly_learned": {
+              "mean_terminal_wealth": 100.28817511483082,
+              "std_terminal_wealth": 0.4901621362300162,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.0,
+              "n_paths": 2000
+            }
+          },
+          "best_simple": "equal_weight",
+          "best_simple_mean_terminal_wealth": 100.34023668991522,
+          "learned_mean_terminal_wealth": 100.28817511483082,
+          "edge": -0.05206157508438118,
+          "edge_median": -0.028205789247536472,
+          "edge_paired_se": 0.010165566600235666,
+          "edge_ci95": [
+            -0.07239145106737434,
+            -0.03310334853686159
+          ],
+          "learned_win_share": 0.4695,
+          "n_paths": 2000
+        },
+        {
+          "cost_bps": 5.0,
+          "cost_rate": 0.0005,
+          "arms": {
+            "equal_weight": {
+              "mean_terminal_wealth": 100.30463234732548,
+              "std_terminal_wealth": 0.8871705919510869,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.01955645567659821,
+              "n_paths": 2000
+            },
+            "vol_parity": {
+              "mean_terminal_wealth": 100.27637887499479,
+              "std_terminal_wealth": 0.856183090001534,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.045267867141067904,
+              "n_paths": 2000
+            },
+            "conservative_dynamic": {
+              "mean_terminal_wealth": 100.27892727240294,
+              "std_terminal_wealth": 0.8661214559032829,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.04185227160722609,
+              "n_paths": 2000
+            },
+            "risk_parity": {
+              "mean_terminal_wealth": 100.2907069890565,
+              "std_terminal_wealth": 0.8774240657755367,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.019523256623707987,
+              "n_paths": 2000
+            },
+            "classic_m4_mix": {
+              "mean_terminal_wealth": 100.30463234732548,
+              "std_terminal_wealth": 0.8871705919510869,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.01955645567659821,
+              "n_paths": 2000
+            },
+            "jointly_learned": {
+              "mean_terminal_wealth": 100.27099272881976,
+              "std_terminal_wealth": 0.4891044960640045,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.009056679273278263,
+              "n_paths": 2000
+            }
+          },
+          "best_simple": "equal_weight",
+          "best_simple_mean_terminal_wealth": 100.30463234732548,
+          "learned_mean_terminal_wealth": 100.27099272881976,
+          "edge": -0.03363961850571496,
+          "edge_median": -0.01030947401605431,
+          "edge_paired_se": 0.010099221562481355,
+          "edge_ci95": [
+            -0.0538033319673845,
+            -0.014820475320506267
+          ],
+          "learned_win_share": 0.4895,
+          "n_paths": 2000
+        },
+        {
+          "cost_bps": 10.0,
+          "cost_rate": 0.001,
+          "arms": {
+            "equal_weight": {
+              "mean_terminal_wealth": 100.26913332767975,
+              "std_terminal_wealth": 0.8831787110284169,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.039087118457796555,
+              "n_paths": 2000
+            },
+            "vol_parity": {
+              "mean_terminal_wealth": 100.21513102065914,
+              "std_terminal_wealth": 0.8505329715785,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.09031037513249547,
+              "n_paths": 2000
+            },
+            "conservative_dynamic": {
+              "mean_terminal_wealth": 100.221108296652,
+              "std_terminal_wealth": 0.8608797250069284,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.08351407291902178,
+              "n_paths": 2000
+            },
+            "risk_parity": {
+              "mean_terminal_wealth": 100.25529975471565,
+              "std_terminal_wealth": 0.8735116732735998,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.03902080968301858,
+              "n_paths": 2000
+            },
+            "classic_m4_mix": {
+              "mean_terminal_wealth": 100.26913332767975,
+              "std_terminal_wealth": 0.8831787110284169,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.039087118457796555,
+              "n_paths": 2000
+            },
+            "jointly_learned": {
+              "mean_terminal_wealth": 100.25383150666384,
+              "std_terminal_wealth": 0.48805111211682317,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.01811113861622299,
+              "n_paths": 2000
+            }
+          },
+          "best_simple": "equal_weight",
+          "best_simple_mean_terminal_wealth": 100.26913332767975,
+          "learned_mean_terminal_wealth": 100.25383150666384,
+          "edge": -0.01530182101591788,
+          "edge_median": 0.007784582051307609,
+          "edge_paired_se": 0.01003346443898625,
+          "edge_ci95": [
+            -0.03531293002285553,
+            0.003378728770552343
+          ],
+          "learned_win_share": 0.5115,
+          "n_paths": 2000
+        },
+        {
+          "cost_bps": 20.0,
+          "cost_rate": 0.002,
+          "arms": {
+            "equal_weight": {
+              "mean_terminal_wealth": 100.19841586616927,
+              "std_terminal_wealth": 0.875277647285621,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.07810521600708345,
+              "n_paths": 2000
+            },
+            "vol_parity": {
+              "mean_terminal_wealth": 100.09381988543284,
+              "std_terminal_wealth": 0.8397210468553075,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.17975998587288214,
+              "n_paths": 2000
+            },
+            "conservative_dynamic": {
+              "mean_terminal_wealth": 100.1065108659924,
+              "std_terminal_wealth": 0.8508780982512938,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.16630518427688815,
+              "n_paths": 2000
+            },
+            "risk_parity": {
+              "mean_terminal_wealth": 100.18476488242811,
+              "std_terminal_wealth": 0.8657669040719097,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.07797284784644146,
+              "n_paths": 2000
+            },
+            "classic_m4_mix": {
+              "mean_terminal_wealth": 100.19841586616927,
+              "std_terminal_wealth": 0.875277647285621,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.07810521600708345,
+              "n_paths": 2000
+            },
+            "jointly_learned": {
+              "mean_terminal_wealth": 100.2195637847281,
+              "std_terminal_wealth": 0.4859561231188186,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.0362220069419597,
+              "n_paths": 2000
+            }
+          },
+          "best_simple": "equal_weight",
+          "best_simple_mean_terminal_wealth": 100.19841586616927,
+          "learned_mean_terminal_wealth": 100.2195637847281,
+          "edge": 0.021147918558839785,
+          "edge_median": 0.04351326052653093,
+          "edge_paired_se": 0.009903628446298187,
+          "edge_ci95": [
+            0.0014350765497857943,
+            0.0396332382854111
+          ],
+          "learned_win_share": 0.5645,
+          "n_paths": 2000
+        },
+        {
+          "cost_bps": 50.0,
+          "cost_rate": 0.005,
+          "arms": {
+            "equal_weight": {
+              "mean_terminal_wealth": 99.98803034067907,
+              "std_terminal_wealth": 0.8521507297911525,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.19528628240677579,
+              "n_paths": 2000
+            },
+            "vol_parity": {
+              "mean_terminal_wealth": 99.73870063519647,
+              "std_terminal_wealth": 0.8109222564625718,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.44359887729382086,
+              "n_paths": 2000
+            },
+            "conservative_dynamic": {
+              "mean_terminal_wealth": 99.77041407100143,
+              "std_terminal_wealth": 0.8244587643303843,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.41097212250470455,
+              "n_paths": 2000
+            },
+            "risk_parity": {
+              "mean_terminal_wealth": 99.97491001994045,
+              "std_terminal_wealth": 0.8431041212080111,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.19496802457120052,
+              "n_paths": 2000
+            },
+            "classic_m4_mix": {
+              "mean_terminal_wealth": 99.98803034067907,
+              "std_terminal_wealth": 0.8521507297911525,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.19528628240677579,
+              "n_paths": 2000
+            },
+            "jointly_learned": {
+              "mean_terminal_wealth": 100.11708737719653,
+              "std_terminal_wealth": 0.47975628264661446,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.09068101571438211,
+              "n_paths": 2000
+            }
+          },
+          "best_simple": "equal_weight",
+          "best_simple_mean_terminal_wealth": 99.98803034067907,
+          "learned_mean_terminal_wealth": 100.11708737719653,
+          "edge": 0.1290570365174385,
+          "edge_median": 0.1501928094867111,
+          "edge_paired_se": 0.009525756919275543,
+          "edge_ci95": [
+            0.1101963004122964,
+            0.146863096148926
+          ],
+          "learned_win_share": 0.66,
+          "n_paths": 2000
+        },
+        {
+          "cost_bps": 100.0,
+          "cost_rate": 0.01,
+          "arms": {
+            "equal_weight": {
+              "mean_terminal_wealth": 99.64174097884093,
+              "std_terminal_wealth": 0.81504472617183,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.3925944824514732,
+              "n_paths": 2000
+            },
+            "vol_parity": {
+              "mean_terminal_wealth": 99.17356278996716,
+              "std_terminal_wealth": 0.773274644903254,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.8704548105495089,
+              "n_paths": 2000
+            },
+            "conservative_dynamic": {
+              "mean_terminal_wealth": 99.23346371799802,
+              "std_terminal_wealth": 0.7906571376190783,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.8084354188403116,
+              "n_paths": 2000
+            },
+            "risk_parity": {
+              "mean_terminal_wealth": 99.62945059589161,
+              "std_terminal_wealth": 0.8067355839582822,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.3920081393154209,
+              "n_paths": 2000
+            },
+            "classic_m4_mix": {
+              "mean_terminal_wealth": 99.64174097884093,
+              "std_terminal_wealth": 0.81504472617183,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.3925944824514732,
+              "n_paths": 2000
+            },
+            "jointly_learned": {
+              "mean_terminal_wealth": 99.94706076037929,
+              "std_terminal_wealth": 0.46963645790324804,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.18219880804275612,
+              "n_paths": 2000
+            }
+          },
+          "best_simple": "equal_weight",
+          "best_simple_mean_terminal_wealth": 99.64174097884093,
+          "learned_mean_terminal_wealth": 99.94706076037929,
+          "edge": 0.30531978153835687,
+          "edge_median": 0.3235288339534179,
+          "edge_paired_se": 0.008926078924910104,
+          "edge_ci95": [
+            0.2874210138391659,
+            0.32199056039499185
+          ],
+          "learned_win_share": 0.8135,
+          "n_paths": 2000
+        },
+        {
+          "cost_bps": 200.0,
+          "cost_rate": 0.02,
+          "arms": {
+            "equal_weight": {
+              "mean_terminal_wealth": 98.96421028997256,
+              "std_terminal_wealth": 0.7446158814275723,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.796659313629815,
+              "n_paths": 2000
+            },
+            "vol_parity": {
+              "mean_terminal_wealth": 98.13530176849927,
+              "std_terminal_wealth": 0.7258323382093397,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 1.6809374316511294,
+              "n_paths": 2000
+            },
+            "conservative_dynamic": {
+              "mean_terminal_wealth": 98.23960011995432,
+              "std_terminal_wealth": 0.7505088008905938,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 1.5691731608576907,
+              "n_paths": 2000
+            },
+            "risk_parity": {
+              "mean_terminal_wealth": 98.95346902345496,
+              "std_terminal_wealth": 0.737628371121635,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.7956072914098189,
+              "n_paths": 2000
+            },
+            "classic_m4_mix": {
+              "mean_terminal_wealth": 98.96421028997256,
+              "std_terminal_wealth": 0.7446158814275723,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.796659313629815,
+              "n_paths": 2000
+            },
+            "jointly_learned": {
+              "mean_terminal_wealth": 99.60969900199208,
+              "std_terminal_wealth": 0.4499170055982785,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.36834935859427,
+              "n_paths": 2000
+            }
+          },
+          "best_simple": "equal_weight",
+          "best_simple_mean_terminal_wealth": 98.96421028997256,
+          "learned_mean_terminal_wealth": 99.60969900199208,
+          "edge": 0.645488712019529,
+          "edge_median": 0.6592430513817646,
+          "edge_paired_se": 0.0078101671895326255,
+          "edge_ci95": [
+            0.6298950113514145,
+            0.6600408017349966
+          ],
+          "learned_win_share": 0.954,
+          "n_paths": 2000
+        }
+      ],
+      "crossings": [
+        {
+          "cost_bps": 14.19806045103125,
+          "kind": "interpolated",
+          "direction": "up",
+          "bracket_bps": [
+            10.0,
+            20.0
+          ]
+        }
+      ],
+      "edge_monotone_nondecreasing": true,
+      "edge_monotone_nonincreasing": false,
+      "anchor_20bps": {
+        "cost_bps": 20.0,
+        "learned_mean_terminal_wealth": 100.2195637847281,
+        "best_simple": "equal_weight",
+        "best_simple_mean_terminal_wealth": 100.19841586616927,
+        "edge": 0.021147918558839785,
+        "edge_ci95": [
+          0.0014350765497857943,
+          0.0396332382854111
+        ]
+      }
+    },
+    "95.0": {
+      "grid_bps": [
+        0.0,
+        5.0,
+        10.0,
+        20.0,
+        50.0,
+        100.0,
+        200.0
+      ],
+      "simple_rules": [
+        "equal_weight",
+        "vol_parity",
+        "conservative_dynamic",
+        "risk_parity",
+        "classic_m4_mix"
+      ],
+      "learned": "jointly_learned",
+      "floor": 95.0,
+      "n_paths": 2000,
+      "n_steps": 21,
+      "n_assets": 3,
+      "n_bootstrap": 2000,
+      "bootstrap_seed": 20261225,
+      "rows": [
+        {
+          "cost_bps": 0.0,
+          "cost_rate": 0.0,
+          "arms": {
+            "equal_weight": {
+              "mean_terminal_wealth": 100.28304546462171,
+              "std_terminal_wealth": 0.5971038352926165,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.0,
+              "n_paths": 2000
+            },
+            "vol_parity": {
+              "mean_terminal_wealth": 100.28156089055562,
+              "std_terminal_wealth": 0.5775497142870463,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.0,
+              "n_paths": 2000
+            },
+            "conservative_dynamic": {
+              "mean_terminal_wealth": 100.28094412932033,
+              "std_terminal_wealth": 0.583916754382206,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.0,
+              "n_paths": 2000
+            },
+            "risk_parity": {
+              "mean_terminal_wealth": 100.27364927039552,
+              "std_terminal_wealth": 0.5905166203830963,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.0,
+              "n_paths": 2000
+            },
+            "classic_m4_mix": {
+              "mean_terminal_wealth": 100.28304546462171,
+              "std_terminal_wealth": 0.5971038352926165,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.0,
+              "n_paths": 2000
+            },
+            "jointly_learned": {
+              "mean_terminal_wealth": 100.24799297229762,
+              "std_terminal_wealth": 0.3277319801023577,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.0,
+              "n_paths": 2000
+            }
+          },
+          "best_simple": "equal_weight",
+          "best_simple_mean_terminal_wealth": 100.28304546462171,
+          "learned_mean_terminal_wealth": 100.24799297229762,
+          "edge": -0.03505249232409899,
+          "edge_median": -0.01937220022984576,
+          "edge_paired_se": 0.006823247479194069,
+          "edge_ci95": [
+            -0.04868915454797207,
+            -0.022358452906999452
+          ],
+          "learned_win_share": 0.4695,
+          "n_paths": 2000
+        },
+        {
+          "cost_bps": 5.0,
+          "cost_rate": 0.0005,
+          "arms": {
+            "equal_weight": {
+              "mean_terminal_wealth": 100.2591725516346,
+              "std_terminal_wealth": 0.5944025355096123,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.013067319217549318,
+              "n_paths": 2000
+            },
+            "vol_parity": {
+              "mean_terminal_wealth": 100.24028113655382,
+              "std_terminal_wealth": 0.5736592115098804,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.030245855588257962,
+              "n_paths": 2000
+            },
+            "conservative_dynamic": {
+              "mean_terminal_wealth": 100.24199213164667,
+              "std_terminal_wealth": 0.5802995071342197,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.027959598552651628,
+              "n_paths": 2000
+            },
+            "risk_parity": {
+              "mean_terminal_wealth": 100.24983839687803,
+              "std_terminal_wealth": 0.5878684643814546,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.013044675196447248,
+              "n_paths": 2000
+            },
+            "classic_m4_mix": {
+              "mean_terminal_wealth": 100.2591725516346,
+              "std_terminal_wealth": 0.5944025355096123,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.013067319217549318,
+              "n_paths": 2000
+            },
+            "jointly_learned": {
+              "mean_terminal_wealth": 100.23650262072843,
+              "std_terminal_wealth": 0.32702497066900754,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.006030766977962691,
+              "n_paths": 2000
+            }
+          },
+          "best_simple": "equal_weight",
+          "best_simple_mean_terminal_wealth": 100.2591725516346,
+          "learned_mean_terminal_wealth": 100.23650262072843,
+          "edge": -0.022669930906168416,
+          "edge_median": -0.007364787483496116,
+          "edge_paired_se": 0.006778619658944842,
+          "edge_ci95": [
+            -0.036205221044093724,
+            -0.010069381228476084
+          ],
+          "learned_win_share": 0.49,
+          "n_paths": 2000
+        },
+        {
+          "cost_bps": 10.0,
+          "cost_rate": 0.001,
+          "arms": {
+            "equal_weight": {
+              "mean_terminal_wealth": 100.2353700545083,
+              "std_terminal_wealth": 0.5917209948564941,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.02611734172274582,
+              "n_paths": 2000
+            },
+            "vol_parity": {
+              "mean_terminal_wealth": 100.19927494356132,
+              "std_terminal_wealth": 0.5698805686222234,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.0603417422918652,
+              "n_paths": 2000
+            },
+            "conservative_dynamic": {
+              "mean_terminal_wealth": 100.20328103773707,
+              "std_terminal_wealth": 0.5767926713259741,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.05579253269033201,
+              "n_paths": 2000
+            },
+            "risk_parity": {
+              "mean_terminal_wealth": 100.2260977088605,
+              "std_terminal_wealth": 0.5852398187268849,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.02607210213240645,
+              "n_paths": 2000
+            },
+            "classic_m4_mix": {
+              "mean_terminal_wealth": 100.2353700545083,
+              "std_terminal_wealth": 0.5917209948564941,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.02611734172274582,
+              "n_paths": 2000
+            },
+            "jointly_learned": {
+              "mean_terminal_wealth": 100.22502664021683,
+              "std_terminal_wealth": 0.32632076928792864,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.012059722777247376,
+              "n_paths": 2000
+            }
+          },
+          "best_simple": "equal_weight",
+          "best_simple_mean_terminal_wealth": 100.2353700545083,
+          "learned_mean_terminal_wealth": 100.22502664021683,
+          "edge": -0.010343414291466296,
+          "edge_median": 0.005062307010987865,
+          "edge_paired_se": 0.006734388011829963,
+          "edge_ci95": [
+            -0.023777921256541434,
+            0.002165687618326198
+          ],
+          "learned_win_share": 0.51,
+          "n_paths": 2000
+        },
+        {
+          "cost_bps": 20.0,
+          "cost_rate": 0.002,
+          "arms": {
+            "equal_weight": {
+              "mean_terminal_wealth": 100.18795178065254,
+              "std_terminal_wealth": 0.5864133180578884,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.05218914350571121,
+              "n_paths": 2000
+            },
+            "vol_parity": {
+              "mean_terminal_wealth": 100.11805094304154,
+              "std_terminal_wealth": 0.5626484973259388,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.12011187079642678,
+              "n_paths": 2000
+            },
+            "conservative_dynamic": {
+              "mean_terminal_wealth": 100.12655132726816,
+              "std_terminal_wealth": 0.5700998996668636,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.11110515054659723,
+              "n_paths": 2000
+            },
+            "risk_parity": {
+              "mean_terminal_wealth": 100.17880257192618,
+              "std_terminal_wealth": 0.5800366986061846,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.052098679462082756,
+              "n_paths": 2000
+            },
+            "classic_m4_mix": {
+              "mean_terminal_wealth": 100.18795178065254,
+              "std_terminal_wealth": 0.5864133180578884,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.05218914350571121,
+              "n_paths": 2000
+            },
+            "jointly_learned": {
+              "mean_terminal_wealth": 100.20211129547761,
+              "std_terminal_wealth": 0.32492039461784783,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.024118603193569888,
+              "n_paths": 2000
+            }
+          },
+          "best_simple": "equal_weight",
+          "best_simple_mean_terminal_wealth": 100.18795178065254,
+          "learned_mean_terminal_wealth": 100.20211129547761,
+          "edge": 0.014159514825066914,
+          "edge_median": 0.028847139338893157,
+          "edge_paired_se": 0.006647045627242456,
+          "edge_ci95": [
+            0.0009321782821749211,
+            0.026555611768907434
+          ],
+          "learned_win_share": 0.565,
+          "n_paths": 2000
+        },
+        {
+          "cost_bps": 50.0,
+          "cost_rate": 0.005,
+          "arms": {
+            "equal_weight": {
+              "mean_terminal_wealth": 100.04684912760048,
+              "std_terminal_wealth": 0.5708762709995311,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.13051699961025526,
+              "n_paths": 2000
+            },
+            "vol_parity": {
+              "mean_terminal_wealth": 99.88022432777095,
+              "std_terminal_wealth": 0.5433752372115626,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.29645189892143764,
+              "n_paths": 2000
+            },
+            "conservative_dynamic": {
+              "mean_terminal_wealth": 99.90146188339412,
+              "std_terminal_wealth": 0.5524101934064033,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.274607486605001,
+              "n_paths": 2000
+            },
+            "risk_parity": {
+              "mean_terminal_wealth": 100.03805947372781,
+              "std_terminal_wealth": 0.564808996542516,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.1302974470913728,
+              "n_paths": 2000
+            },
+            "classic_m4_mix": {
+              "mean_terminal_wealth": 100.04684912760048,
+              "std_terminal_wealth": 0.5708762709995311,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.13051699961025526,
+              "n_paths": 2000
+            },
+            "jointly_learned": {
+              "mean_terminal_wealth": 100.1335769518149,
+              "std_terminal_wealth": 0.32077593518132935,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.0603839292559716,
+              "n_paths": 2000
+            }
+          },
+          "best_simple": "equal_weight",
+          "best_simple_mean_terminal_wealth": 100.04684912760048,
+          "learned_mean_terminal_wealth": 100.1335769518149,
+          "edge": 0.086727824214426,
+          "edge_median": 0.10021505891073446,
+          "edge_paired_se": 0.006392822296108426,
+          "edge_ci95": [
+            0.07407860776548962,
+            0.09869191465437926
+          ],
+          "learned_win_share": 0.66,
+          "n_paths": 2000
+        },
+        {
+          "cost_bps": 100.0,
+          "cost_rate": 0.01,
+          "arms": {
+            "equal_weight": {
+              "mean_terminal_wealth": 99.81445152922207,
+              "std_terminal_wealth": 0.5459304770970868,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.2625413770624689,
+              "n_paths": 2000
+            },
+            "vol_parity": {
+              "mean_terminal_wealth": 99.5015191489619,
+              "std_terminal_wealth": 0.5181403224669048,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.5819382250652996,
+              "n_paths": 2000
+            },
+            "conservative_dynamic": {
+              "mean_terminal_wealth": 99.54163970163754,
+              "std_terminal_wealth": 0.5297394934056503,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.5404033964932393,
+              "n_paths": 2000
+            },
+            "risk_parity": {
+              "mean_terminal_wealth": 99.80622460069294,
+              "std_terminal_wealth": 0.540359121272801,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.2621347458669815,
+              "n_paths": 2000
+            },
+            "classic_m4_mix": {
+              "mean_terminal_wealth": 99.81445152922207,
+              "std_terminal_wealth": 0.5459304770970868,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.2625413770624689,
+              "n_paths": 2000
+            },
+            "jointly_learned": {
+              "mean_terminal_wealth": 100.01982660053231,
+              "std_terminal_wealth": 0.3140100246967561,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.1213607526653898,
+              "n_paths": 2000
+            }
+          },
+          "best_simple": "equal_weight",
+          "best_simple_mean_terminal_wealth": 99.81445152922207,
+          "learned_mean_terminal_wealth": 100.01982660053231,
+          "edge": 0.20537507131022967,
+          "edge_median": 0.2176652954304501,
+          "edge_paired_se": 0.005989027462040177,
+          "edge_ci95": [
+            0.19335746753029157,
+            0.21655183522957916
+          ],
+          "learned_win_share": 0.8135,
+          "n_paths": 2000
+        },
+        {
+          "cost_bps": 200.0,
+          "cost_rate": 0.02,
+          "arms": {
+            "equal_weight": {
+              "mean_terminal_wealth": 99.35926843876057,
+              "std_terminal_wealth": 0.49852298641182186,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.5333906581495527,
+              "n_paths": 2000
+            },
+            "vol_parity": {
+              "mean_terminal_wealth": 98.80502643486666,
+              "std_terminal_wealth": 0.48624493891767784,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 1.124651486270086,
+              "n_paths": 2000
+            },
+            "conservative_dynamic": {
+              "mean_terminal_wealth": 98.87491143659105,
+              "std_terminal_wealth": 0.5027082391678105,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 1.0497689405834605,
+              "n_paths": 2000
+            },
+            "risk_parity": {
+              "mean_terminal_wealth": 99.3520855109808,
+              "std_terminal_wealth": 0.4938476589600206,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.5326655397329206,
+              "n_paths": 2000
+            },
+            "classic_m4_mix": {
+              "mean_terminal_wealth": 99.35926843876057,
+              "std_terminal_wealth": 0.49852298641182186,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.5333906581495527,
+              "n_paths": 2000
+            },
+            "jointly_learned": {
+              "mean_terminal_wealth": 99.7939764379379,
+              "std_terminal_wealth": 0.30081228455106385,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.24551964369680873,
+              "n_paths": 2000
+            }
+          },
+          "best_simple": "equal_weight",
+          "best_simple_mean_terminal_wealth": 99.35926843876057,
+          "learned_mean_terminal_wealth": 99.7939764379379,
+          "edge": 0.43470799917732766,
+          "edge_median": 0.4445126598718545,
+          "edge_paired_se": 0.0052366106235084585,
+          "edge_ci95": [
+            0.4242421532497205,
+            0.444471587099337
+          ],
+          "learned_win_share": 0.954,
+          "n_paths": 2000
+        }
+      ],
+      "crossings": [
+        {
+          "cost_bps": 14.221297071168172,
+          "kind": "interpolated",
+          "direction": "up",
+          "bracket_bps": [
+            10.0,
+            20.0
+          ]
+        }
+      ],
+      "edge_monotone_nondecreasing": true,
+      "edge_monotone_nonincreasing": false,
+      "anchor_20bps": {
+        "cost_bps": 20.0,
+        "learned_mean_terminal_wealth": 100.20211129547761,
+        "best_simple": "equal_weight",
+        "best_simple_mean_terminal_wealth": 100.18795178065254,
+        "edge": 0.014159514825066914,
+        "edge_ci95": [
+          0.0009321782821749211,
+          0.026555611768907434
+        ]
+      }
+    },
+    "97.5": {
+      "grid_bps": [
+        0.0,
+        5.0,
+        10.0,
+        20.0,
+        50.0,
+        100.0,
+        200.0
+      ],
+      "simple_rules": [
+        "equal_weight",
+        "vol_parity",
+        "conservative_dynamic",
+        "risk_parity",
+        "classic_m4_mix"
+      ],
+      "learned": "jointly_learned",
+      "floor": 97.5,
+      "n_paths": 2000,
+      "n_steps": 21,
+      "n_assets": 3,
+      "n_bootstrap": 2000,
+      "bootstrap_seed": 20261225,
+      "rows": [
+        {
+          "cost_bps": 0.0,
+          "cost_rate": 0.0,
+          "arms": {
+            "equal_weight": {
+              "mean_terminal_wealth": 100.22585423932821,
+              "std_terminal_wealth": 0.3030341111491773,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.0,
+              "n_paths": 2000
+            },
+            "vol_parity": {
+              "mean_terminal_wealth": 100.22508464250066,
+              "std_terminal_wealth": 0.29311550526601005,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.0,
+              "n_paths": 2000
+            },
+            "conservative_dynamic": {
+              "mean_terminal_wealth": 100.22478047479675,
+              "std_terminal_wealth": 0.2963224884211282,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.0,
+              "n_paths": 2000
+            },
+            "risk_parity": {
+              "mean_terminal_wealth": 100.22107935744451,
+              "std_terminal_wealth": 0.2996858445871598,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.0,
+              "n_paths": 2000
+            },
+            "classic_m4_mix": {
+              "mean_terminal_wealth": 100.22585423932821,
+              "std_terminal_wealth": 0.3030341111491773,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.0,
+              "n_paths": 2000
+            },
+            "jointly_learned": {
+              "mean_terminal_wealth": 100.2079754941937,
+              "std_terminal_wealth": 0.1660034232911109,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.0,
+              "n_paths": 2000
+            }
+          },
+          "best_simple": "equal_weight",
+          "best_simple_mean_terminal_wealth": 100.22585423932821,
+          "learned_mean_terminal_wealth": 100.2079754941937,
+          "edge": -0.017878745134509082,
+          "edge_median": -0.009878978422015905,
+          "edge_paired_se": 0.0034689436121232817,
+          "edge_ci95": [
+            -0.024804111232904356,
+            -0.01147046960148247
+          ],
+          "learned_win_share": 0.466,
+          "n_paths": 2000
+        },
+        {
+          "cost_bps": 5.0,
+          "cost_rate": 0.0005,
+          "arms": {
+            "equal_weight": {
+              "mean_terminal_wealth": 100.2137050766547,
+              "std_terminal_wealth": 0.30165106316441775,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.006585593652298227,
+              "n_paths": 2000
+            },
+            "vol_parity": {
+              "mean_terminal_wealth": 100.20417964724555,
+              "std_terminal_wealth": 0.2911485272610391,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.015226980838902214,
+              "n_paths": 2000
+            },
+            "conservative_dynamic": {
+              "mean_terminal_wealth": 100.20505291893343,
+              "std_terminal_wealth": 0.294491303961695,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.01407039101374518,
+              "n_paths": 2000
+            },
+            "risk_parity": {
+              "mean_terminal_wealth": 100.20896246926614,
+              "std_terminal_wealth": 0.29832922234683384,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.006573169923307882,
+              "n_paths": 2000
+            },
+            "classic_m4_mix": {
+              "mean_terminal_wealth": 100.2137050766547,
+              "std_terminal_wealth": 0.30165106316441775,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.006585593652298227,
+              "n_paths": 2000
+            },
+            "jointly_learned": {
+              "mean_terminal_wealth": 100.2021419517755,
+              "std_terminal_wealth": 0.16564210549410494,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.003028020824021834,
+              "n_paths": 2000
+            }
+          },
+          "best_simple": "equal_weight",
+          "best_simple_mean_terminal_wealth": 100.2137050766547,
+          "learned_mean_terminal_wealth": 100.2021419517755,
+          "edge": -0.01156312487920713,
+          "edge_median": -0.003581397307051759,
+          "edge_paired_se": 0.0034460973449423208,
+          "edge_ci95": [
+            -0.0184288670574308,
+            -0.005191087194449882
+          ],
+          "learned_win_share": 0.489,
+          "n_paths": 2000
+        },
+        {
+          "cost_bps": 10.0,
+          "cost_rate": 0.001,
+          "arms": {
+            "equal_weight": {
+              "mean_terminal_wealth": 100.20159256994349,
+              "std_terminal_wealth": 0.30027813923751234,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.013161300379652765,
+              "n_paths": 2000
+            },
+            "vol_parity": {
+              "mean_terminal_wealth": 100.1834131365752,
+              "std_terminal_wealth": 0.2892373802362017,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.030377677473071768,
+              "n_paths": 2000
+            },
+            "conservative_dynamic": {
+              "mean_terminal_wealth": 100.18544746788893,
+              "std_terminal_wealth": 0.2927152870470018,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.028076155825283344,
+              "n_paths": 2000
+            },
+            "risk_parity": {
+              "mean_terminal_wealth": 100.19688201890165,
+              "std_terminal_wealth": 0.2969826595196501,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.013136578633626678,
+              "n_paths": 2000
+            },
+            "classic_m4_mix": {
+              "mean_terminal_wealth": 100.20159256994349,
+              "std_terminal_wealth": 0.30027813923751234,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.013161300379652765,
+              "n_paths": 2000
+            },
+            "jointly_learned": {
+              "mean_terminal_wealth": 100.1963163951337,
+              "std_terminal_wealth": 0.1652821802235323,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.0060543399146986,
+              "n_paths": 2000
+            }
+          },
+          "best_simple": "equal_weight",
+          "best_simple_mean_terminal_wealth": 100.20159256994349,
+          "learned_mean_terminal_wealth": 100.1963163951337,
+          "edge": -0.005276174809803607,
+          "edge_median": 0.0025159585894840575,
+          "edge_paired_se": 0.003423455606319893,
+          "edge_ci95": [
+            -0.012082912551910397,
+            0.0010652150479191589
+          ],
+          "learned_win_share": 0.5085,
+          "n_paths": 2000
+        },
+        {
+          "cost_bps": 20.0,
+          "cost_rate": 0.002,
+          "arms": {
+            "equal_weight": {
+              "mean_terminal_wealth": 100.17746579147256,
+              "std_terminal_wealth": 0.2975610820125545,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.026294324623006685,
+              "n_paths": 2000
+            },
+            "vol_parity": {
+              "mean_terminal_wealth": 100.14228004610818,
+              "std_terminal_wealth": 0.2855777225506937,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.060463694446375,
+              "n_paths": 2000
+            },
+            "conservative_dynamic": {
+              "mean_terminal_wealth": 100.14658826681652,
+              "std_terminal_wealth": 0.28932383367367365,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.05590663948903874,
+              "n_paths": 2000
+            },
+            "risk_parity": {
+              "mean_terminal_wealth": 100.17281888455437,
+              "std_terminal_wealth": 0.29431766404943505,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.0262452024974712,
+              "n_paths": 2000
+            },
+            "classic_m4_mix": {
+              "mean_terminal_wealth": 100.17746579147256,
+              "std_terminal_wealth": 0.2975610820125545,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.026294324623006685,
+              "n_paths": 2000
+            },
+            "jointly_learned": {
+              "mean_terminal_wealth": 100.18468585370059,
+              "std_terminal_wealth": 0.16456654892956876,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.012105213725628556,
+              "n_paths": 2000
+            }
+          },
+          "best_simple": "equal_weight",
+          "best_simple_mean_terminal_wealth": 100.17746579147256,
+          "learned_mean_terminal_wealth": 100.18468585370059,
+          "edge": 0.007220062228043147,
+          "edge_median": 0.014661361222472635,
+          "edge_paired_se": 0.0033787469980682936,
+          "edge_ci95": [
+            0.0005295070090706662,
+            0.01350050066514916
+          ],
+          "learned_win_share": 0.5655,
+          "n_paths": 2000
+        },
+        {
+          "cost_bps": 50.0,
+          "cost_rate": 0.005,
+          "arms": {
+            "equal_weight": {
+              "mean_terminal_wealth": 100.1056749891318,
+              "std_terminal_wealth": 0.2896087417644216,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.06574020959684693,
+              "n_paths": 2000
+            },
+            "vol_parity": {
+              "mean_terminal_wealth": 100.02182413124183,
+              "std_terminal_wealth": 0.27580981232620805,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.14922462528728764,
+              "n_paths": 2000
+            },
+            "conservative_dynamic": {
+              "mean_terminal_wealth": 100.03257736409032,
+              "std_terminal_wealth": 0.2803437107909905,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.1381710850254711,
+              "n_paths": 2000
+            },
+            "risk_parity": {
+              "mean_terminal_wealth": 100.10121518868502,
+              "std_terminal_wealth": 0.28651871220975433,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.06561995612286442,
+              "n_paths": 2000
+            },
+            "classic_m4_mix": {
+              "mean_terminal_wealth": 100.1056749891318,
+              "std_terminal_wealth": 0.2896087417644216,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.06574020959684693,
+              "n_paths": 2000
+            },
+            "jointly_learned": {
+              "mean_terminal_wealth": 100.14990746580277,
+              "std_terminal_wealth": 0.1624487928904319,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.030294603725847965,
+              "n_paths": 2000
+            }
+          },
+          "best_simple": "equal_weight",
+          "best_simple_mean_terminal_wealth": 100.1056749891318,
+          "learned_mean_terminal_wealth": 100.14990746580277,
+          "edge": 0.04423247667097851,
+          "edge_median": 0.05085104394734685,
+          "edge_paired_se": 0.003248653312202922,
+          "edge_ci95": [
+            0.03780072099457158,
+            0.050312938221109174
+          ],
+          "learned_win_share": 0.6605,
+          "n_paths": 2000
+        },
+        {
+          "cost_bps": 100.0,
+          "cost_rate": 0.01,
+          "arms": {
+            "equal_weight": {
+              "mean_terminal_wealth": 99.98739005330633,
+              "std_terminal_wealth": 0.2768407779430281,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.13225663216545883,
+              "n_paths": 2000
+            },
+            "vol_parity": {
+              "mean_terminal_wealth": 99.82990110130207,
+              "std_terminal_wealth": 0.262972002125248,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.2929818998921664,
+              "n_paths": 2000
+            },
+            "conservative_dynamic": {
+              "mean_terminal_wealth": 99.85021796488162,
+              "std_terminal_wealth": 0.26878017378901975,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.27195470257452675,
+              "n_paths": 2000
+            },
+            "risk_parity": {
+              "mean_terminal_wealth": 99.9832219145546,
+              "std_terminal_wealth": 0.27399558507799987,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.13203337018179548,
+              "n_paths": 2000
+            },
+            "classic_m4_mix": {
+              "mean_terminal_wealth": 99.98739005330633,
+              "std_terminal_wealth": 0.2768407779430281,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.13225663216545883,
+              "n_paths": 2000
+            },
+            "jointly_learned": {
+              "mean_terminal_wealth": 100.09217344804291,
+              "std_terminal_wealth": 0.15899342945731823,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.06088364681550792,
+              "n_paths": 2000
+            }
+          },
+          "best_simple": "equal_weight",
+          "best_simple_mean_terminal_wealth": 99.98739005330633,
+          "learned_mean_terminal_wealth": 100.09217344804291,
+          "edge": 0.10478339473659727,
+          "edge_median": 0.11138602019018862,
+          "edge_paired_se": 0.0030419908627341303,
+          "edge_ci95": [
+            0.09868109661212629,
+            0.11044757249205621
+          ],
+          "learned_win_share": 0.8175,
+          "n_paths": 2000
+        },
+        {
+          "cost_bps": 200.0,
+          "cost_rate": 0.02,
+          "arms": {
+            "equal_weight": {
+              "mean_terminal_wealth": 99.75552448160798,
+              "std_terminal_wealth": 0.2525469729830124,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.2688550185425698,
+              "n_paths": 2000
+            },
+            "vol_parity": {
+              "mean_terminal_wealth": 99.47647377746415,
+              "std_terminal_wealth": 0.2465821744277615,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.5665305421181503,
+              "n_paths": 2000
+            },
+            "conservative_dynamic": {
+              "mean_terminal_wealth": 99.5118856480333,
+              "std_terminal_wealth": 0.2548185869064272,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.5285906348926632,
+              "n_paths": 2000
+            },
+            "risk_parity": {
+              "mean_terminal_wealth": 99.75190936535138,
+              "std_terminal_wealth": 0.25016464317623727,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.26844239993443475,
+              "n_paths": 2000
+            },
+            "classic_m4_mix": {
+              "mean_terminal_wealth": 99.75552448160798,
+              "std_terminal_wealth": 0.2525469729830124,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.2688550185425698,
+              "n_paths": 2000
+            },
+            "jointly_learned": {
+              "mean_terminal_wealth": 99.97747515377071,
+              "std_terminal_wealth": 0.15224742863065127,
+              "mean_shortfall": 0.0,
+              "breach_count_terminal": 0,
+              "breach_count_anytime": 0,
+              "mean_rebalance_fees": 0.12321862377440104,
+              "n_paths": 2000
+            }
+          },
+          "best_simple": "equal_weight",
+          "best_simple_mean_terminal_wealth": 99.75552448160798,
+          "learned_mean_terminal_wealth": 99.97747515377071,
+          "edge": 0.22195067216273703,
+          "edge_median": 0.22777202405261932,
+          "edge_paired_se": 0.0026564362510120465,
+          "edge_ci95": [
+            0.21662780621849367,
+            0.22691422625505595
+          ],
+          "learned_win_share": 0.9545,
+          "n_paths": 2000
+        }
+      ],
+      "crossings": [
+        {
+          "cost_bps": 14.22221088942528,
+          "kind": "interpolated",
+          "direction": "up",
+          "bracket_bps": [
+            10.0,
+            20.0
+          ]
+        }
+      ],
+      "edge_monotone_nondecreasing": true,
+      "edge_monotone_nonincreasing": false,
+      "anchor_20bps": {
+        "cost_bps": 20.0,
+        "learned_mean_terminal_wealth": 100.18468585370059,
+        "best_simple": "equal_weight",
+        "best_simple_mean_terminal_wealth": 100.17746579147256,
+        "edge": 0.007220062228043147,
+        "edge_ci95": [
+          0.0005295070090706662,
+          0.01350050066514916
+        ]
+      }
+    }
+  },
+  "recipe": {
+    "seed": 11,
+    "n_epochs": 40,
+    "batch_size": 128,
+    "horizon_days": 21,
+    "n_test_paths": 2000,
+    "training_cost_bps": 20,
+    "multiplier": 4.0,
+    "floor": 90.0,
+    "cap": 1.0
+  },
+  "tickers": [
+    "SPY",
+    "TLT",
+    "GLD"
+  ],
+  "training": {
+    "init_hash": "e28c0aefad6b4d11",
+    "trained_hash": "063cd1a4d553b42e",
+    "first_objective": -100.18814086914062,
+    "last_objective": -100.3626480102539,
+    "sampler": "asynchronous block bootstrap, each asset from its own committed history",
+    "async_ranges": {
+      "SPY": [
+        "2007-01-04",
+        "2026-10-09"
+      ],
+      "TLT": [
+        "2015-01-05",
+        "2026-10-09"
+      ],
+      "GLD": [
+        "2015-01-05",
+        "2026-10-09"
+      ]
+    }
+  },
+  "evaluation": {
+    "sampler": "aligned block bootstrap of committed daily bars (AdjClose)",
+    "seed": 1010,
+    "block_len": 21,
+    "aligned_range": [
+      "2015-01-02",
+      "2026-10-09"
+    ],
+    "provenance": {
+      "source": "genuine",
+      "origin": "block bootstrap of committed daily bars (AdjClose)",
+      "tickers": [
+        "SPY",
+        "TLT",
+        "GLD"
+      ],
+      "n_dates": 2960,
+      "start": "2015-01-02",
+      "end": "2026-10-09"
+    },
+    "paired_paths": "identical price tensor for every arm in every cell",
+    "policy_retrained_per_cost": false,
+    "policy_retrained_per_cell": false
+  }
+}

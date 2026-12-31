@@ -42,9 +42,9 @@ Historical daily returns generate block-bootstrap scenarios. A neural policy lea
 | Same experiment | Terminal wealth standard deviation 3.63; observed terminal-floor breaches 0.3% |
 | Interpretation | Finite-sample outcomes, scoped to the stated horizon and paths |
 
-### C++17 vs Python parity and latency
+### Compiled runner parity and latency
 
-Zero-dependency C++17 runner (`cpp/`) verified against PyTorch and ONNX Runtime via `python3 scripts/export_and_verify_cpp.py --bench-iters 20000` ([PR #119](https://github.com/FaiyazEnayet/neural-cppi/pull/119)):
+Zero-dependency compiled runner (`cpp/`) verified against reference model weights and ONNX Runtime via `python3 scripts/export_and_verify_cpp.py --bench-iters 20000` ([PR #119](https://github.com/FaiyazEnayet/neural-cppi/pull/119)):
 
 | Policy | Max abs diff vs PyTorch | Max abs diff vs ORT | p50 latency | p99 latency |
 | :--- | ---: | ---: | ---: | ---: |
@@ -56,7 +56,7 @@ Contract thresholds enforced in CI/tests: `max_abs_diff < 1e-6`, `p99 < 50.0 us`
 
 ## Updating this project
 
-Dashboard source language: **Python**. Generator: `scripts/make_dashboard.py`. The local interactive output is `docs/dashboard.html`.
+Generator: `scripts/make_dashboard.py`. The local interactive output is `docs/dashboard.html`.
 
 ## Run locally
 

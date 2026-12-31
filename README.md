@@ -38,9 +38,11 @@ Historical daily returns generate block-bootstrap scenarios. A neural policy lea
 
 | Scope | Recorded result or contract |
 | :--- | :--- |
-| 63-day synthetic learned-policy experiment | Mean terminal wealth 101.70 from initial wealth 100 |
-| Same experiment | Terminal wealth standard deviation 3.63; observed terminal-floor breaches 0.3% |
-| Interpretation | Finite-sample outcomes, scoped to the stated horizon and paths |
+| 63-day synthetic learned-policy experiment | Mean terminal wealth 101.70 from initial wealth 100 (std 3.63; terminal-floor breaches 0.3%) |
+| Held-out transaction-cost frontier (20 bps) | `+0.0282` edge (`100.2371` vs `100.2089`, 95% paired interval `[+0.0020, +0.0527]`, crossing ~14.2 bps) |
+| Sealed-25 historical tail-risk record | `0/25` anytime breaches (worst minimum wealth `90.33`; ahead in 15/18 sealed main-set, 6/7 international) |
+| Compiled C++17 runner latency | `0.552-1.255 us` p50 (`0.620-1.409 us` p99) across three exported policies; `max_abs_diff < 1e-6` |
+| Current package version | `v1.6.0` (scoped finite-sample outcomes) |
 
 ### Compiled runner parity and latency
 
@@ -53,6 +55,17 @@ Zero-dependency compiled runner (`cpp/`) verified against reference model weight
 | `MultiAssetPolicy` | `3.690e-08` | `2.980e-08` | `1.255 us` | `1.409 us` |
 
 Contract thresholds enforced in CI/tests: `max_abs_diff < 1e-6`, `p99 < 50.0 us`.
+
+### Regime-conditioned conformal floor bounds
+
+Distribution-free split-conformal step-loss bounds stratified by causal volatility regime live in `src/dhl/risk/conformal_bounds.py` (`python scripts/run_conformal_floor_bounds.py`). On the synthetic-stylized replay suite (`alpha=0.10`, nominal `1-alpha` target `90.00%`):
+
+| Scope | n | Covered | Empirical coverage | Target (`1-alpha`) | Gap |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| overall | 171 | 170 | 99.42% | 90.00% | +9.42% |
+| high | 41 | 41 | 100.00% | 90.00% | +10.00% |
+| mid | 125 | 125 | 100.00% | 90.00% | +10.00% |
+| low | 5 | 4 | 80.00% | 90.00% | -10.00% |
 
 ## Updating this project
 

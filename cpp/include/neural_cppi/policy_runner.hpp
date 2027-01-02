@@ -4,7 +4,9 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <fstream>
+#include <limits>
 #include <sstream>
 #include <stdexcept>
 #include <string>
@@ -39,6 +41,21 @@ struct HeadConfig {
     HeadType type = HeadType::ScaledSigmoid;
     double cap = 1.0;
     double logit_clip = 6.0;
+};
+
+// Caller-owned scratch buffers for thread-safe, allocation-free inference.
+struct Workspace {
+    std::vector<double> scratch_a;
+    std::vector<double> scratch_b;
+
+    void ensure_capacity(std::size_t width) {
+        if (scratch_a.size() < width) {
+            scratch_a.resize(width);
+        }
+        if (scratch_b.size() < width) {
+            scratch_b.resize(width);
+        }
+    }
 };
 
 struct ReplayState {
@@ -95,20 +112,20 @@ public:
         if (head_name == "scaled_sigmoid") {
             runner.head.type = HeadType::ScaledSigmoid;
             runner.head.cap = head_obj.at("cap").as_double();
-            if (runner.head.cap <= 0.0) {
-                throw std::runtime_error("scaled_sigmoid cap must be positive");
+            if (!std::isfinite(runner.head.cap) || runner.head.cap <= 0.0) {
+                throw std::runtime_error("scaled_sigmoid cap must be finite and positive");
             }
         } else if (head_name == "clipped_sigmoid") {
             runner.head.type = HeadType::ClippedSigmoid;
             runner.head.logit_clip = head_obj.at("logit_clip").as_double();
-            if (runner.head.logit_clip <= 0.0) {
-                throw std::runtime_error("clipped_sigmoid logit_clip must be positive");
+            if (!std::isfinite(runner.head.logit_clip) || runner.head.logit_clip <= 0.0) {
+                throw std::runtime_error("clipped_sigmoid logit_clip must be finite and positive");
             }
         } else if (head_name == "residual_clipped_sigmoid") {
             runner.head.type = HeadType::ResidualClippedSigmoid;
             runner.head.logit_clip = head_obj.at("logit_clip").as_double();
-            if (runner.head.logit_clip <= 0.0) {
-                throw std::runtime_error("residual_clipped_sigmoid logit_clip must be positive");
+            if (!std::isfinite(runner.head.logit_clip) || runner.head.logit_clip <= 0.0) {
+                throw std::runtime_error("residual_clipped_sigmoid logit_clip must be finite and positive");
             }
         } else if (head_name == "softmax") {
             runner.head.type = HeadType::Softmax;
@@ -146,6 +163,9 @@ public:
                 throw std::runtime_error("Unsupported activation: " + act);
             }
 
+            if (layer.out_features > std::numeric_limits<std::size_t>::max() / layer.in_features) {
+                throw std::runtime_error("Layer weight element count overflow");
+            }
             const auto& w_rows = lv.at("weight").as_array();
             if (w_rows.size() != layer.out_features) {
                 throw std::runtime_error("Layer weight row count mismatch");
@@ -157,7 +177,11 @@ public:
                     throw std::runtime_error("Layer weight column count mismatch");
                 }
                 for (const auto& cell : row) {
-                    layer.weight.push_back(cell.as_double());
+                    double w_val = cell.as_double();
+                    if (!std::isfinite(w_val)) {
+                        throw std::runtime_error("Non-finite weight value in manifest");
+                    }
+                    layer.weight.push_back(w_val);
                 }
             }
 
@@ -167,7 +191,11 @@ public:
             }
             layer.bias.reserve(layer.out_features);
             for (const auto& cell : b_arr) {
-                layer.bias.push_back(cell.as_double());
+                double b_val = cell.as_double();
+                if (!std::isfinite(b_val)) {
+                    throw std::runtime_error("Non-finite bias value in manifest");
+                }
+                layer.bias.push_back(b_val);
             }
 
             expected_in = layer.out_features;
@@ -178,28 +206,45 @@ public:
         if (expected_in != runner.output_dim) {
             throw std::runtime_error("Final layer out_features does not match manifest output_dim");
         }
-        runner.scratch_a_.resize(max_width);
-        runner.scratch_b_.resize(max_width);
+        runner.max_width_ = max_width;
+        runner.workspace_.ensure_capacity(max_width);
         return runner;
     }
 
-    // Allocation-free single-step forward pass writing into caller-provided output buffer.
-    void forward_into(const double* input, std::size_t in_size, double* output, std::size_t out_size) const {
+    std::size_t max_width() const { return max_width_; }
+
+    Workspace make_workspace() const {
+        Workspace ws;
+        ws.ensure_capacity(max_width_);
+        return ws;
+    }
+
+    // Thread-safe, allocation-free single-step forward pass using caller-owned workspace.
+    void forward_into(
+        const double* input,
+        std::size_t in_size,
+        double* output,
+        std::size_t out_size,
+        Workspace& ws) const {
+        if (input == nullptr || output == nullptr) {
+            throw std::invalid_argument("Null buffer pointer in PolicyRunner::forward_into");
+        }
         if (in_size != input_dim) {
             throw std::invalid_argument("Input dimension mismatch in PolicyRunner::forward_into");
         }
         if (out_size != output_dim) {
             throw std::invalid_argument("Output dimension mismatch in PolicyRunner::forward_into");
         }
+        ws.ensure_capacity(max_width_);
         for (std::size_t i = 0; i < input_dim; ++i) {
             if (!std::isfinite(input[i])) {
                 throw std::invalid_argument("Non-finite input value encountered");
             }
-            scratch_a_[i] = input[i];
+            ws.scratch_a[i] = input[i];
         }
 
-        double* src = scratch_a_.data();
-        double* dst = scratch_b_.data();
+        double* src = ws.scratch_a.data();
+        double* dst = ws.scratch_b.data();
 
         for (const auto& layer : layers) {
             const std::size_t n_in = layer.in_features;
@@ -221,6 +266,11 @@ public:
         }
 
         apply_head(src, output);
+    }
+
+    // Allocation-free single-step forward pass using internal workspace (single-threaded use).
+    void forward_into(const double* input, std::size_t in_size, double* output, std::size_t out_size) const {
+        forward_into(input, in_size, output, out_size, workspace_);
     }
 
     std::vector<double> forward(const std::vector<double>& input) const {
@@ -245,8 +295,8 @@ public:
     }
 
 private:
-    mutable std::vector<double> scratch_a_;
-    mutable std::vector<double> scratch_b_;
+    std::size_t max_width_ = 0;
+    mutable Workspace workspace_;
 
     static double sigmoid(double x) {
         if (x >= 0.0) {
